@@ -18,7 +18,8 @@ async def run(args):
             try:
                 manifest["disk"] = await asyncio.to_thread(
                     DiskService(settings.YANDEX_DISK_TOKEN.get_secret_value() if settings.YANDEX_DISK_TOKEN else None,
-                                settings.YANDEX_DISK_FOLDER).upload, path)
+                                settings.YANDEX_DISK_FOLDER,
+                                settings.YANDEX_SHARED_DISK_ID).upload, path)
             except DeliveryError:
                 manifest["disk"] = "Ошибка отправки; локальный файл сохранён"
                 raise

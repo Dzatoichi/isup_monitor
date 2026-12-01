@@ -67,5 +67,15 @@ class AssignmentService:
         existing = set(await session.scalars(select(Project.oks_number).where(Project.oks_number.in_(numbers))))
         if numbers != existing:
             raise ValueError("Не найдены ОКС: " + ", ".join(map(str, sorted(numbers - existing))))
+        # Ручная замена ФИО не должна оставлять ссылку на приказ с другим сотрудником.
+        from .models import Assignment
+        current = {row.oks_number: row for row in await session.scalars(
+            select(Assignment).where(Assignment.oks_number.in_(numbers))
+        )}
+        rows = [dict(row) for row in rows]
+        for row in rows:
+            old = current.get(row["oks_number"])
+            if old and row.get("manager") != old.manager:
+                row.update(manager_source=None, manager_stage=None)
         await AssignmentDAO.save(session, rows)
         await session.commit()

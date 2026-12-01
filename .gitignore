@@ -13,3 +13,7 @@ wheels/
 
 .DS_Store
 output/exports/
+output/alice-knowledge/
+output/assignments/
+/КОМАНДЫ.txt
+/src/web/assignments/data/order_146_1_2026_05_06.json

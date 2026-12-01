@@ -391,7 +391,7 @@ def stop_on_sigterm(signum, frame):
     raise KeyboardInterrupt
 
 
-async def run_http(*, limit, on_project=None, concurrency=1, archive="active"):
+async def run_http(*, limit, on_project=None, concurrency=1, archive="active", oks=None, edo_project_id=None):
     """Создаёт асинхронную HTTP-сессию Playwright. В этом режиме Chromium не запускается."""
     from playwright.async_api import async_playwright
 
@@ -399,7 +399,8 @@ async def run_http(*, limit, on_project=None, concurrency=1, archive="active"):
 
     async with async_playwright() as playwright:
         return await read_http_registry(
-            playwright, limit=limit, on_project=on_project, concurrency=concurrency, archive=archive
+            playwright, limit=limit, on_project=on_project, concurrency=concurrency, archive=archive, oks=oks,
+            edo_project_id=edo_project_id,
         )
 
 
@@ -407,6 +408,8 @@ def main():
     """Разбирает команду, запускает сбор, сохраняет снимок и при необходимости печатает JSON."""
     cli = argparse.ArgumentParser(description="Сбор объектов и участников из ИСУП")
     cli.add_argument("--limit", type=int, help="Остановиться после указанного числа объектов")
+    cli.add_argument("--oks", type=int, nargs="+", help="Собрать только указанные номера ИСУП (HTTP)")
+    cli.add_argument("--edo-project-id", help="Явный ID проекта ЭДО для одного --oks (только --http)")
     cli.add_argument("--headed", action="store_true", help="Показать окно браузера")
     transport = cli.add_mutually_exclusive_group()
     transport.add_argument("--http-registry", action="store_true", help="Прочитать реестр через HTTP без Chromium")
@@ -420,6 +423,13 @@ def main():
     cli.add_argument("--upload-disk", action="store_true", help="Отправить Excel в настроенную папку Диска")
     cli.add_argument("--exchange-threshold", type=int, default=7, help="Порог для вывода о днях без обмена")
     args = cli.parse_args()
+    if args.oks and (not (args.http or args.http_registry) or min(args.oks) < 1):
+        cli.error("--oks требует HTTP-режим и положительные номера ИСУП")
+    if args.edo_project_id:
+        if not args.http or not args.oks or len(args.oks) != 1:
+            cli.error("--edo-project-id требует --http и ровно один номер --oks")
+        if not re.fullmatch(r"[0-9a-fA-F]{24}", args.edo_project_id):
+            cli.error("--edo-project-id должен содержать 24 шестнадцатеричных символа")
     if args.export_xlsx and not args.save_db:
         cli.error("--export-xlsx требует --save-db")
     if args.upload_disk and not args.export_xlsx:
@@ -441,7 +451,7 @@ def main():
         if args.headed or args.report or args.save_db:
             cli.error("--http-registry выгружает строки реестра в JSON и используется без --headed, --report и --save-db")
         try:
-            rows = asyncio.run(run_http(limit=args.limit, archive=args.archive))
+            rows = asyncio.run(run_http(limit=args.limit, archive=args.archive, oks=args.oks))
         except RegistryOpenError as error:
             cli.exit(1, f"{error}\n")
         print(json.dumps(rows, ensure_ascii=False, indent=2))
@@ -473,7 +483,8 @@ def main():
                             projects[record["oks_number"]] = record
 
                         rows = asyncio.run(run_http(
-                            limit=args.limit, on_project=save_http_project, concurrency=args.concurrency or 1, archive=args.archive
+                            limit=args.limit, on_project=save_http_project, concurrency=args.concurrency or 1, archive=args.archive, oks=args.oks,
+                            edo_project_id=args.edo_project_id,
                         ))
                         results = [projects[row["id_oks"]] for row in rows]
                         complete = True
@@ -501,7 +512,7 @@ def main():
                 finally:
                     signal.signal(signal.SIGTERM, previous_handler)
                 if ingestion is not None:
-                    status = ingestion.finish(complete=complete, limited=args.limit is not None)
+                    status = ingestion.finish(complete=complete, limited=args.limit is not None or bool(args.oks))
                     print(f"Снимок {ingestion.snapshot_id} сохранён в PostgreSQL со статусом {status}")
                     if args.export_xlsx and status in {"ready", "partial"}:
                         from src.config import settings

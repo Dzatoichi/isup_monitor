@@ -35,6 +35,9 @@ def paginate_monitoring(rows, page, page_size=10, search=""):
             "rd_uploaded": sum(row["rd_status"] == "Загружена" for row in rows),
             "rd_missing": sum(row["rd_status"] == "Не загружена" for row in rows),
             "rd_unknown": sum(row["rd_status"] == "Нет данных" for row in rows),
+            "itd_with_acts": sum(row["itd_status"] == "Есть акты" for row in rows),
+            "itd_empty": sum(row["itd_status"] == "Акты не найдены" for row in rows),
+            "itd_unknown": sum(row["itd_status"] == "Нет данных" for row in rows),
         },
         "page": page, "page_count": page_count, "page_size": page_size,
         "total": total, "first": offset + 1 if total else 0,
@@ -76,6 +79,9 @@ def project_monitoring(number, report, source, organizations, people, documents)
     rd_status = "Загружена" if rd_files else (
         "Не загружена" if rd_read and all("documentFileId" in item.source_data for item in rd) else "Нет данных"
     )
+    itd_acts = source.get("itd_acts")
+    itd_read = sections.get("itd_acts", False) and not source.get("itd_error")
+    itd_status = ("Есть акты" if itd_acts else "Акты не найдены") if itd_read and isinstance(itd_acts, list) else "Нет данных"
     return {
         "number": number, "name": report.get("Объект") or str(number),
         "customer": report.get("Заказчик"), "organizations": roles,
@@ -83,6 +89,7 @@ def project_monitoring(number, report, source, organizations, people, documents)
         "author_supervision": [org for org in roles if org["role"] == "AUTHOR_SUPERVISION"],
         "build_control": [org for org in roles if org["role"] == "BUILD_CONTROL"],
         "rd_status": rd_status, "rd_count": len(rd), "rd_files": rd_files,
+        "itd_status": itd_status, "itd_count": len(itd_acts) if isinstance(itd_acts, list) else None,
         "gsn_status": {True: "ОЖР зарегистрирован в ГСН", False: "ОЖР не зарегистрирован в ГСН"}.get(registration_state(source), "Нет данных"),
         "gsn_number": (source.get("general_journal_registration") or {}).get("number"),
         "gsn_date": (source.get("general_journal_registration") or {}).get("registration_date"),

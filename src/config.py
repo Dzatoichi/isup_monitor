@@ -17,11 +17,25 @@ class Settings(BaseSettings):
     ISUP_EXPORT_DIR: str = "output/exports"
     YANDEX_DISK_TOKEN: SecretStr | None = None
     YANDEX_DISK_FOLDER: str = ""
+    YANDEX_SHARED_DISK_ID: str = ""
     ISUP_SCHEDULE_WEEKDAY: int = Field(default=4, ge=0, le=6)
     ISUP_SCHEDULE_HOUR: int = Field(default=22, ge=0, le=23)
     ISUP_SCHEDULE_MINUTE: int = Field(default=0, ge=0, le=59)
     ISUP_SCHEDULE_CONCURRENCY: int = Field(default=4, ge=1, le=16)
     ISUP_SCHEDULE_UPLOAD: bool = False
+    MCP_ENABLED: bool = False
+    MCP_ALLOWED_HOSTS: list[str] = ["localhost:*", "127.0.0.1:*"]
+    MCP_ALLOWED_ORIGINS: list[str] = []
+    MAIL_ENABLED: bool = False
+    MAIL_ALLOWED_DOMAINS: list[str] = []
+    MAIL_SMTP_HOST: str = "smtp.yandex.ru"
+    MAIL_SMTP_PORT: int = Field(default=465, ge=1, le=65535)
+    MAIL_SMTP_STARTTLS: bool = False
+    MAIL_SMTP_USER: str = ""
+    MAIL_SMTP_PASSWORD: SecretStr | None = None
+    MAIL_FROM: str = ""
+    YANDEX_DIRECTORY_ORG_ID: str = ""
+    YANDEX_DIRECTORY_TOKEN: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env", 

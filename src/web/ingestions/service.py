@@ -66,9 +66,18 @@ class IngestionService:
                 assignment = session.get(Assignment, record["oks_number"])
                 if assignment:
                     for key, value in (("project_manager", assignment.manager), ("construction_deputy", assignment.deputy)):
-                        if not record.get(key) or not str(record[key]).strip():
+                        ordered = key == "project_manager" and assignment.manager_source and (
+                            not assignment.manager_stage or assignment.manager_stage == record.get("stage")
+                        )
+                        if key == "project_manager" and assignment.manager_stage and assignment.manager_stage != record.get("stage"):
+                            continue
+                        if ordered or not record.get(key) or not str(record[key]).strip():
+                            if ordered and record.get(key):
+                                record["project_manager_from_source"] = record[key]
                             record[key] = value
                             record["_assignment_fields"].append(key)
+                            if ordered:
+                                record["project_manager_assignment_source"] = assignment.manager_source
         if record.get("stage") == "СМР" and record.get("oks_number"):
             with self.sessions.begin() as session:
                 project_id = ProjectDAO.upsert(session, record["oks_number"])

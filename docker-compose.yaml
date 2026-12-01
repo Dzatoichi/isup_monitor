@@ -2,7 +2,9 @@ name: isup-monitor
 
 services:
   api:
-    build: .
+    build:
+      context: .
+      target: api
     env_file: .env
     environment:
       DB_HOST: postgres
@@ -24,7 +26,9 @@ services:
 
   app:
     profiles: ["parser"]
-    build: .
+    build:
+      context: .
+      target: parser
     env_file: .env
     environment:
       DB_HOST: postgres
@@ -57,7 +61,9 @@ services:
 
   scheduler:
     profiles: ["schedule"]
-    build: .
+    build:
+      context: .
+      target: api
     env_file: .env
     environment:
       DB_HOST: postgres

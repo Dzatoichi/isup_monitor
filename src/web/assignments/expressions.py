@@ -1,6 +1,6 @@
 """Текущие закрепления поверх последнего снимка без перезаписи его истории."""
 
-from sqlalchemy import Text, case, func, literal, select
+from sqlalchemy import Text, case, func, literal, select, or_
 from sqlalchemy.dialects.postgresql import JSONB
 
 from src.web.projects.projects_model import ProjectSnapshot
@@ -30,7 +30,17 @@ def current_project_report():
                 func.nullif(func.btrim(ProjectSnapshot.report_data[label].astext), ""),
             ),
         )
-        value = func.coalesce(original, func.nullif(func.btrim(assigned), ""))
+        fallback = func.nullif(func.btrim(assigned), "")
+        if source_key == "project_manager":
+            applicable = or_(Assignment.manager_stage.is_(None), Assignment.manager_stage == ProjectSnapshot.stage)
+            fallback = case((applicable, fallback), else_=literal(None, type_=Text))
+            # Подтверждённое закрепление приказом важнее общей роли участника ЭДО.
+            value = case(
+                (Assignment.manager_source.is_not(None), func.coalesce(fallback, original)),
+                else_=func.coalesce(original, fallback),
+            )
+        else:
+            value = func.coalesce(original, fallback)
         fields.extend((label, value))
     amended = ProjectSnapshot.report_data.op("||")(func.jsonb_build_object(*fields))
     return case(

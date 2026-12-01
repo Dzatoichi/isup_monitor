@@ -44,6 +44,9 @@
       <div><dt>РД загружена</dt><dd>{{ monitoring_totals.rd_uploaded }}</dd></div>
       <div><dt>РД не загружена</dt><dd>{{ monitoring_totals.rd_missing }}</dd></div>
       <div><dt>РД: нет данных</dt><dd>{{ monitoring_totals.rd_unknown }}</dd></div>
+      <div><dt>ИТД: найдены акты</dt><dd>{{ monitoring_totals.itd_with_acts }}</dd></div>
+      <div><dt>ИТД: актов не найдено</dt><dd>{{ monitoring_totals.itd_empty }}</dd></div>
+      <div><dt>ИТД: нет данных</dt><dd>{{ monitoring_totals.itd_unknown }}</dd></div>
     </dl>
     <p class="muted">Подписи — статусы подписания приказов участниками организации. РД считается загруженной при наличии файла. «Нет данных» означает, что состояние не подтверждено.</p>
     <form class="filters" method="get">
@@ -57,7 +60,7 @@
     <p class="muted">По 10 объектов на странице. Общие показатели рассчитаны по всему снимку.{% if search %} Найдено {{ total }} из {{ unfiltered_total }} объектов.{% endif %}</p>
     <div class="pagination-summary"><span>Показано {{ first }}–{{ last }} из {{ total }}</span><span>Страница {{ page }} из {{ page_count }}</span></div>
     <table>
-      <thead><tr><th>Объект</th><th>Авторский надзор</th><th>Строительный контроль</th><th>ОЖР в ГСН</th><th>Рабочая документация</th><th>Заказчик и роли организаций</th></tr></thead>
+      <thead><tr><th>Объект</th><th>Авторский надзор</th><th>Строительный контроль</th><th>ОЖР в ГСН</th><th>Рабочая документация</th><th>Исполнительная документация</th><th>Заказчик и роли организаций</th></tr></thead>
       <tbody>
         {% for item in monitoring %}
           <tr>
@@ -66,12 +69,13 @@
             <td>{{ organization_status(item.build_control, item.edo_read) }}</td>
             <td>{{ item.gsn_status }}{% if item.gsn_number %}<br><span class="muted">№ {{ item.gsn_number }}{% if item.gsn_date %} от {{ item.gsn_date }}{% endif %}</span>{% endif %}</td>
             <td>{{ item.rd_status }}{% if item.rd_files %}<br><span class="muted">Документов с файлами: {{ item.rd_files }}</span>{% endif %}</td>
+            <td>{{ item.itd_status }}{% if item.itd_count is not none %}<br><span class="muted">Актов: {{ item.itd_count }}</span>{% endif %}</td>
             <td>{% if item.customer %}<p><strong>Заказчик по ИСУП:</strong> {{ item.customer }}</p>{% endif %}
               {% for org in item.organizations %}<p><strong>{{ org.label }}:</strong> {{ org.name }}</p>
               {% else %}<span class="muted">{{ 'Организации не указаны' if item.edo_read else 'Роли организаций: нет данных' }}</span>{% endfor %}
             </td>
           </tr>
-        {% else %}<tr><td colspan="6">{{ 'По вашему запросу объекты не найдены.' if search else 'В выбранном снимке нет доступных объектов.' }}</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="7">{{ 'По вашему запросу объекты не найдены.' if search else 'В выбранном снимке нет доступных объектов.' }}</td></tr>{% endfor %}
       </tbody>
     </table>
     {% if page_count > 1 %}
@@ -127,7 +131,7 @@
   <div class="panel table-wrap">
     <table>
       <thead><tr><th>Объект</th><th>Руководитель проекта</th><th>Строительный заместитель</th>
-        {% if screen == 'problems' %}<th>Статус</th><th>Вывод</th><th>Дней по истории</th>{% else %}<th>Пустые поля</th>{% endif %}
+        {% if screen == 'problems' %}<th>Статус</th><th>Сигнал по данным</th><th>Дней по истории</th><th>Причина и следующий шаг</th>{% else %}<th>Пустые поля</th>{% endif %}
       </tr></thead>
       <tbody>
         {% for number, report, detail in rows %}
@@ -136,6 +140,28 @@
             <td>{{ report.get('Руководитель проекта') or '—' }}</td><td>{{ report.get('Строительный заместитель') or '—' }}</td>
             {% if screen == 'problems' %}
               <td><span class="status" data-status="{{ report['Статус'] }}">{{ report['Статус'] }}</span></td><td>{{ report.get('Вывод') or '—' }}</td><td>{{ detail }}</td>
+              {% set note = followups.get(number) %}
+              <td>
+                {% if can_edit_followups %}
+                  <form method="post" action="/analytics/projects/{{ number }}/follow-up" class="follow-up-form">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <input type="hidden" name="snapshot_id" value="{{ snapshot.id }}">
+                    <label>Причина от ответственного
+                      <textarea name="reason" maxlength="4000" rows="2" placeholder="Укажите подтверждённую причину или напишите, что она уточняется">{{ note.reason if note else '' }}</textarea>
+                    </label>
+                    <label>Следующее действие
+                      <textarea name="next_action" maxlength="4000" rows="2" placeholder="Что нужно сделать дальше?">{{ note.next_action if note else '' }}</textarea>
+                    </label>
+                    <label>Ожидаемая дата <input type="date" name="expected_on" value="{{ note.expected_on.isoformat() if note and note.expected_on else '' }}"></label>
+                    <button type="submit">Сохранить</button>
+                    {% if note %}<span class="muted">Обновлено {{ note.updated_at.astimezone(report_timezone).strftime('%d.%m.%Y %H:%M') }}</span>{% endif %}
+                  </form>
+                {% elif note %}
+                  <strong>Причина:</strong> {{ note.reason or 'Не указана' }}<br>
+                  <strong>Действие:</strong> {{ note.next_action or 'Не указано' }}<br>
+                  <strong>Срок:</strong> {{ note.expected_on.strftime('%d.%m.%Y') if note.expected_on else '—' }}
+                {% else %}<span class="muted">Ответственный ещё не добавил пояснение</span>{% endif %}
+              </td>
             {% else %}
               <td>{{ detail|join(', ') }}</td>
             {% endif %}

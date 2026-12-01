@@ -2,7 +2,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from .models import Regulation
-from .schemas import TrafficRules
+from .schemas import TrafficRules, SMR_REQUIRED_ROLES
 
 
 class RegulationDAO:
@@ -31,5 +31,9 @@ class RegulationDAO:
     @staticmethod
     async def create(session, version, effective_on, rules):
         """Сохраняет новую версию правил. Изменение порогов не переписывает прошлые версии."""
-        session.add(Regulation(version=version, effective_on=effective_on, rules=TrafficRules.model_validate(rules).model_dump()))
+        validated = TrafficRules.model_validate(rules).model_dump()
+        # Новая версия регламента не должна терять согласованные генеральные роли.
+        roles = validated["required_roles_by_stage"].setdefault("СМР", [])
+        validated["required_roles_by_stage"]["СМР"] = list(dict.fromkeys([*roles, *SMR_REQUIRED_ROLES]))
+        session.add(Regulation(version=version, effective_on=effective_on, rules=validated))
         await session.commit()

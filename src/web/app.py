@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
@@ -16,9 +18,22 @@ from src.web.ingestions.router import router as ingestions_router
 from src.web.participants.participants_router import router as participants_router
 from src.web.projects.router import router as projects_router
 from src.web.snapshots.router import router as snapshots_router
+from src.config import settings
+from src.web.mcp.server import mcp, mcp_app
 
 
-app = FastAPI(title="ИСУП Монитор")
+@asynccontextmanager
+async def lifespan(app):
+    if settings.MCP_ENABLED:
+        async with mcp.session_manager.run():
+            yield
+    else:
+        yield
+
+
+app = FastAPI(title="ИСУП Монитор", lifespan=lifespan)
+if settings.MCP_ENABLED:
+    app.mount("/integrations", mcp_app)
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(snapshots_router, prefix="/api/v1", dependencies=[Depends(require_reader)])
 app.include_router(ingestions_router, prefix="/api/v1", dependencies=[Depends(require_admin)])

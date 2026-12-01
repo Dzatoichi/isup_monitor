@@ -2,8 +2,8 @@
 
 from collections import Counter, defaultdict
 from io import BytesIO
+import re
 from textwrap import wrap
-
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -24,6 +24,8 @@ from src.web.snapshots.models import Snapshot
 from src.web.ingestions.models import IngestionRun
 from src.web.events.models import ProjectEvent
 from src.web.regulations.models import Regulation
+from src.web.projects.followups import ProjectFollowUp
+from src.web.users.models import User
 from src.web.views import event_value
 from src.parser.report import REPORT_TIMEZONE
 
@@ -62,16 +64,23 @@ HEADERS = {
     "Исполнительная документация": (
         "Номер в ИСУП", "Объект", "ID акта", "Номер акта", "Дата акта", "Вид акта", "Название",
         "Описание работ", "Раздел проекта", "Статус", "Текущий исполнитель", "Дата отправки",
-        "Версия", "Замечаний", "Файл PDF есть", "Файл XML есть",
+        "Дней с даты отправки", "Версия", "Замечаний", "Файл PDF есть", "Файл XML есть",
     ),
+    "Пояснения ответственных": ("Номер в ИСУП", "Объект", "Причина отставания", "Следующее действие", "Ожидаемая дата", "Обновлено", "Указал"),
+    "Сводка по ответственным": ("Ответственный", "Роль", "Объектов с сигналами", "Сигналов всего", "Подтверждённые", "Факты для проверки", "Не удалось проверить", "Причины указаны"),
+    "Основания закреплений РП": ("Номер в ИСУП", "Объект", "Руководитель проекта", "Основание", "Применяется на стадии"),
     "Обмен по месяцам": ("Номер в ИСУП", "Объект", "Месяц по дате документа", "Операций"),
     "Организации по данным ИСУП": ("Номер в ИСУП", "Объект", "Организация", "ID организации", "Роль", "ИНН", "КПП", "ОГРН", "Источник"),
 }
 DATE_COLUMNS = frozenset({
-    "Дата регистрации ОЖР", "Последняя операция", "Последняя дата документа", "Дата обнаружения", "Дата выгрузки", "Дата документа", "Дата создания", "Дата согласования", "Дата акта", "Дата отправки",
+    "Дата регистрации ОЖР", "Последняя операция", "Последняя дата документа", "Дата обнаружения", "Дата выгрузки", "Дата документа", "Дата создания", "Дата согласования", "Дата акта", "Дата отправки", "Ожидаемая дата", "Обновлено",
     "План согласования", "Передано заказчику", "Выдано в работу",
     *(field for field in REPORT_FIELDS if field.startswith(("Начало ", "Окончание "))),
 })
+
+# XLSX хранит строки в XML 1.0. Управляющие символы из источника могут
+# сделать всю книгу непригодной для записи; табуляцию и переносы сохраняем.
+INVALID_XML_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
 async def load_export_rows(session, snapshot_id, scope, *, show_contacts):
@@ -167,13 +176,70 @@ async def load_export_rows(session, snapshot_id, scope, *, show_contacts):
         itd_acts = source.get("itd_acts")
         if isinstance(itd_acts, list):
             for act in itd_acts:
+                send_date = parse_date(act.get("sendDate")) if isinstance(act.get("sendDate"), str) else None
                 rows["Исполнительная документация"].append((
                     number, report.get("Объект"), act.get("id"), act.get("actNum"), act.get("actDate"),
                     act.get("docType"), act.get("actName"), act.get("description"), act.get("sectionName"),
                     act.get("documentStatus"), act.get("currentExecutor"), act.get("sendDate"),
+                    (snapshot.exported_on - send_date).days if send_date else None,
                     act.get("version"), act.get("commentsCount"), bool(act.get("pdfFileId")),
                     bool((act.get("xmlInfo") or {}).get("xmlFileId")) if isinstance(act.get("xmlInfo"), dict) else False,
                 ))
+    follow_up_statement = (select(ProjectFollowUp, User.name)
+                           .outerjoin(User, User.id == ProjectFollowUp.updated_by)
+                           .order_by(ProjectFollowUp.updated_at, ProjectFollowUp.id))
+    if scope is not None:
+        follow_up_statement = follow_up_statement.where(ProjectFollowUp.oks_number.in_(scope))
+    follow_ups = (await session.execute(follow_up_statement)).all()
+    by_number = {number: (project_id, report) for project_id, number, report, _ in projects}
+    latest_id = await session.scalar(select(Snapshot.id).where(Snapshot.status.in_(("ready", "partial")))
+                                     .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc()).limit(1))
+    assignments = {item.oks_number: item for item in await session.scalars(
+        select(Assignment).where(Assignment.oks_number.in_(by_number))
+    )} if snapshot_id == latest_id else {}
+    for _, number, report, source in projects:
+        assignment = assignments.get(number)
+        reference = source.get("project_manager_assignment_source")
+        stage = None
+        if assignment and assignment.manager_source and (
+            not assignment.manager_stage or assignment.manager_stage == report.get("Стадия")
+        ):
+            reference, stage = assignment.manager_source, assignment.manager_stage
+        if reference:
+            rows["Основания закреплений РП"].append((
+                number, report.get("Объект"), report.get("Руководитель проекта"), reference, stage or "По приказу",
+            ))
+    notes_by_number = {}
+    owner_totals = defaultdict(dict)
+    for item, editor in follow_ups:
+        if item.oks_number not in by_number:
+            continue
+        project_id, report = by_number[item.oks_number]
+        notes_by_number[item.oks_number] = item
+        rows["Пояснения ответственных"].append((item.oks_number, report.get("Объект"), item.reason,
+                                                 item.next_action, item.expected_on, item.updated_at,
+                                                 editor or "Не указан"))
+    for project_id, number, report, source in projects:
+        facts, issues = management_facts(number, report, source, *(group[project_id] for group in groups), rule_values)
+        for field, title in (("Руководитель проекта", "Руководитель проекта"), ("Строительный заместитель", "Строительный заместитель")):
+            owner = report.get(field)
+            if not owner:
+                continue
+            item = owner_totals[owner, title]
+            item.setdefault("projects", set())
+            item.setdefault("issues", Counter())
+            item.setdefault("has_reason", set())
+            if issues:
+                item["projects"].add(number)
+            item["issues"].update(issue["level"] for issue in issues)
+            if notes_by_number.get(number) and notes_by_number[number].reason:
+                item["has_reason"].add(number)
+    for (owner, role), counts in sorted(owner_totals.items()):
+        rows["Сводка по ответственным"].append((
+            owner, role, len(counts["projects"]), sum(counts["issues"].values()),
+            counts["issues"]["Подтверждённая проблема"], counts["issues"]["Факт для проверки"],
+            counts["issues"]["Не удалось проверить"], len(counts["has_reason"]),
+        ))
     # История относится только к доступным объектам и не выходит за выбранный снимок.
     if labels:
         statement = (select(ProjectEvent, Snapshot.exported_on)
@@ -195,7 +261,7 @@ async def load_export_rows(session, snapshot_id, scope, *, show_contacts):
         ("Режимы реестра", ", ".join(sorted({source.get("registry_mode") or "Не указан в старом снимке" for _, _, _, source in projects}))),
         ("Объектов в файле", len(projects)), ("Объектов обработано в запуске", run.processed_count),
         ("Область доступа", "Все доступные" if scope is None else "Ограничена правами или выборкой; файл не представляет весь реестр"),
-        ("Данные", "Сохранённые факты ИСУП и ЭДО; ФИО могут дополняться текущими закреплениями в последнем снимке"),
+        ("Данные", "Сохранённые факты ИСУП и ЭДО; для последнего снимка РП по применимому приказу имеет приоритет над ролью участника ЭДО. Основания — отдельный лист. Остальные ФИО дополняются текущими закреплениями"),
         ("Обязательные роли по стадиям", str(rule_values.get("required_roles_by_stage", {}))),
         ("Обязательные документы по стадиям", str(rule_values.get("required_documents_by_stage", {}))),
         ("Обязательная регистрация ОЖР", ", ".join(rule_values.get("gsn_required_stages", [])) or "Не согласована"),
@@ -206,9 +272,9 @@ async def load_export_rows(session, snapshot_id, scope, *, show_contacts):
         ("Факт для проверки", "Факт подтверждён, но обязательность требования для объекта не установлена"),
         ("Операции обмена", "Документы по дате документа. Их количество не равно числу транзакций или движений"),
         ("Исполнительная документация", "Список актов ИТД читается из /api/itd-service/act/sets; пустой список означает только, что endpoint не вернул актов"),
-        ("Движение документов", "Источник переходов и текущего исполнителя не подключён; не назначать виновного"),
+        ("Движение документов", "В ИТД показаны текущий исполнитель, статус и дата отправки; полной истории переходов нет. Срок с даты отправки сам по себе не доказывает вину исполнителя"),
         ("История", "Дата обнаружения изменения в снимке, а не точное время события в ИСУП; пропуски чтения не подтверждают удаление"),
-        ("Инструкция Алисе", "Используй только факты файла. Разделяй проблемы, факты для проверки и неизвестные данные. Указывай объект, дату среза, организацию и подтверждающую строку. Не придумывай причины задержки, исполнителей и сроки. Письма готовь как проекты для проверки человеком."),
+        ("Инструкция Алисе", "Определи отстающие объекты и объясни вывод только подтверждающими данными и изменениями между снимками. Сгруппируй сигналы по РП и строительному заместителю. Разделяй подтверждённые факты, факты для проверки и неизвестные данные. Лист «Пояснения ответственных» содержит человеческие причины и планы: отличай их от выводов ИСУП. Лист «Проблемы» содержит автоматические сигналы и возможные действия, а не установленную причину. Не объявляй текущего исполнителя виновным только по дате отправки. Не придумывай причины, сроки и ответственность; при нехватке данных укажи, что запросить у ответственного. В ответе дай краткую сводку руководителю, затем таблицу: объект, стадия, подтверждённое отставание/сигнал, возможная причина с источником, кто указан в данных, следующее действие, срок, что требует проверки."),
     ]
     monthly = Counter()
     for doc in await related(DocumentOperationSnapshot):
@@ -250,6 +316,9 @@ def build_workbook(rows, *, show_contacts):
             for index, (column, value) in enumerate(zip(columns, values, strict=True), start=1):
                 if isinstance(value, list):
                     value = ", ".join(map(str, value))
+                if isinstance(value, str):
+                    # Очищаем только представление в Excel; исходные данные БД не меняются.
+                    value = INVALID_XML_CHARACTERS.sub("", value)
                 if column in DATE_COLUMNS and isinstance(value, str):
                     value = parse_date(value) or value
                 cell = sheet.cell(row_number, index, value)

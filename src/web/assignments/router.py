@@ -25,6 +25,7 @@ router = APIRouter(prefix="/admin/assignments", include_in_schema=False)
 async def page(request, session, user, error=None):
     return templates.TemplateResponse(request, "assignments.html", {
         "user": user, "csrf": csrf_token(request), "rows": await AssignmentDAO.get_all(session),
+        "order_groups": await AssignmentDAO.order_groups(session),
         "error": error, "columns": COLUMNS,
     }, status_code=400 if error else 200)
 

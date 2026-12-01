@@ -1,4 +1,5 @@
 from alembic import context
+from logging.config import fileConfig
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 
@@ -15,6 +16,12 @@ from src.web.documents import models as document_models
 from src.web.organizations import models as organization_models
 from src.web.participants import models as participant_models
 from src.web.projects import projects_model
+from src.web.projects import followups as followup_models
+from src.web.mcp import models as mcp_models
+
+# Показываем начало транзакции и номера применяемых миграций в консоли.
+if context.config.config_file_name:
+    fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
 # Импорты регистрируют модели в metadata для Alembic.
 url = settings.CONNECT_ASYNC()
@@ -23,7 +30,7 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    engine = create_engine(url, poolclass=NullPool)
+    engine = create_engine(url, poolclass=NullPool, connect_args={"connect_timeout": 10})
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=Base.metadata)
         with context.begin_transaction():

@@ -2,8 +2,27 @@
 {% block title %}Закрепления · ИСУП Монитор{% endblock %}
 {% block content %}
 <h1>Закрепления ответственных</h1>
-<p class="muted">Данные из ИСУП имеют приоритет. Закрепления сразу отображаются в последнем снимке и сохраняются при следующих выгрузках.</p>
+<p class="muted">РП по приказу имеет приоритет над ролью участника ЭДО. Остальные закрепления дополняют пустые данные ИСУП. Изменения сразу отображаются в последнем снимке и сохраняются при следующих выгрузках. Перечень проектирования применяется на стадии ПИР.</p>
 {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+{% if order_groups %}
+<section class="panel">
+  <h2>Объекты по сотрудникам из приказа</h2>
+  <p class="muted">Сотрудники приказа записаны в поле «Руководитель проекта» по принятому правилу. Названия и разделы приказа сохранены; несопоставленные позиции не назначены на похожие объекты автоматически.</p>
+  {% for group in order_groups %}
+  <details>
+    <summary>{{ group.person }} — объектов ИСУП: {{ group.numbers|length }}, позиций приказа: {{ group.entries|length }}</summary>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Объект по приказу</th><th>Номер в ИСУП</th><th>Раздел</th><th>Основание</th><th>Сопоставление</th></tr></thead>
+      <tbody>{% for entry in group.entries %}<tr>
+        <td>{{ entry.object_name }}</td><td>{{ entry.oks_number or '—' }}</td>
+        <td>{{ entry.section }}</td><td>{{ entry.document }}, стр. {{ entry.page }}, п. {{ entry.item_number }}</td>
+        <td>{{ entry.note or 'Сопоставлено' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endfor %}
+</section>
+{% endif %}
 <section class="panel">
   <h2>Импорт из Excel</h2>
   <p><a href="/admin/assignments/template.xlsx">Скачать шаблон</a></p>
@@ -24,8 +43,8 @@
   </form>
 </section>
 <section class="panel table-wrap">
-  <table><thead><tr>{% for label in columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for row in rows %}<tr>{% for key in columns.values() %}<td>{{ row[key] or '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  <table><thead><tr>{% for label in columns %}<th>{{ label }}</th>{% endfor %}<th>Основание РП</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>{% for key in columns.values() %}<td>{{ row[key] or '—' }}</td>{% endfor %}<td>{{ row.manager_source or 'Резервное закрепление' }}</td></tr>{% endfor %}</tbody>
   </table>
 </section>
 <script>

@@ -66,7 +66,9 @@ def management_facts(number, report, source, organizations, people, documents, r
         if not items and monitor["edo_read"]:
             issue(f"ROLE_ABSENT:{role}", "Организации", "Подтверждённая проблема" if role in required else "Факт для проверки",
                   f"Роль «{ROLE_LABELS[role]}» отсутствует",
-                  "Добавить организацию с обязательной ролью" if role in required else "Уточнить применимость роли к объекту")
+                  "Проверить назначение генеральной роли в ЭДО; обычные роли её не заменяют. Уточнить корректную роль существующей организации либо добавить организацию с обязательной ролью"
+                  if role in required and role in {"GENERAL_DESIGNER", "GENERAL_CONTRACTOR"}
+                  else "Добавить организацию с обязательной ролью" if role in required else "Уточнить применимость роли к объекту")
         for item in items:
             if item["known"] and not item["total"]:
                 issue(f"EMPTY_TEAM:{role}", "Участники", "Подтверждённая проблема",

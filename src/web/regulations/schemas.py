@@ -7,10 +7,15 @@ FIELD_LABELS = {
     "spent": "Освоено", "risks": "Риски", "external_id": "Идентификатор в ВИС",
 }
 
+SMR_REQUIRED_ROLES = ("GENERAL_DESIGNER", "GENERAL_CONTRACTOR")
+
 
 class TrafficRules(BaseModel):
-    # Без согласованного правила отсутствие роли остаётся фактом для проверки.
-    required_roles_by_stage: dict[str, list[str]] = Field(default_factory=dict)
+    # Уточнение Игоря: генеральные роли обязательны для новых правил СМР.
+    # Явно переданные исторические правила сохраняют прежний состав требований.
+    required_roles_by_stage: dict[str, list[str]] = Field(
+        default_factory=lambda: {"СМР": list(SMR_REQUIRED_ROLES)}
+    )
     required_documents_by_stage: dict[str, list[str]] = Field(default_factory=dict)
     gsn_required_stages: list[str] = Field(default_factory=list)
     exchange_yellow_days: int = Field(default=8, ge=1, le=3650)

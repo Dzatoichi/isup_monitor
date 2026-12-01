@@ -39,7 +39,7 @@ class FinanceText(HTMLParser):
             self.lines.append(value)
 
 
-async def read_http_registry(playwright, *, limit=None, on_project=None, concurrency=1, archive="active"):
+async def read_http_registry(playwright, *, limit=None, on_project=None, concurrency=1, archive="active", oks=None, edo_project_id=None):
     """Авторизуется и читает страницы реестра без запуска браузера."""
     base_url = os.environ["ISUP_URL"].rstrip("/")
     client = await playwright.request.new_context(
@@ -159,13 +159,28 @@ async def read_http_registry(playwright, *, limit=None, on_project=None, concurr
 
     try:
         auth = await authenticate()
-        rows = await read_registry_rows(post, auth["id"], limit, archive)
+        # При выборке сначала находим номера в реестре, затем обходим только их карточки.
+        rows = await read_registry_rows(post, auth["id"], None if oks else limit, archive)
+        if oks:
+            requested = set(oks)
+            rows = [row for row in rows if row["id_oks"] in requested]
+            missing = requested - {row["id_oks"] for row in rows}
+            if missing:
+                raise RegistryOpenError("В выбранном реестре не найдены ОКС: " + ", ".join(map(str, sorted(missing))))
+            if limit is not None:
+                rows = rows[:limit]
         if on_project is not None:
+            from .edo_identity import EdoProjectResolver
             # Токен ЭДО передаётся только отдельному клиенту на подтверждённом домене.
             edo_client = await playwright.request.new_context(
                 base_url=EDO_BASE_URL, extra_http_headers={"Accept": "application/json"}, timeout=30000,
             )
-            await read_projects(rows, request, on_project, concurrency, get_edo_members)
+            if edo_project_id:
+                if not oks or len(oks) != 1:
+                    raise ValueError("Явный ID ЭДО допускается только для одного номера ИСУП")
+                rows = [{**row, "_edo_project_id": edo_project_id} for row in rows]
+            resolver = EdoProjectResolver(get_edo_members)
+            await read_projects(rows, request, on_project, concurrency, get_edo_members, resolver)
         return rows
     finally:
         try:
@@ -208,13 +223,13 @@ async def read_registry_rows(post, user_id, limit, archive):
     return rows
 
 
-async def read_projects(rows, request, on_project, concurrency, get_edo_members):
+async def read_projects(rows, request, on_project, concurrency, get_edo_members, resolver=None):
     """Запускает ограниченное число обработчиков на общей HTTP-сессии."""
     pending_rows = iter(rows)
 
     async def worker():
         for row in pending_rows:
-            project = await read_project(request, row, get_edo_members)
+            project = await read_project(request, row, get_edo_members, resolver)
             on_project(project)
 
     workers = [asyncio.create_task(worker()) for _ in range(min(concurrency, len(rows)))]
@@ -227,7 +242,7 @@ async def read_projects(rows, request, on_project, concurrency, get_edo_members)
         await asyncio.gather(*workers, return_exceptions=True)
 
 
-async def read_project(request, row, get_edo_members):
+async def read_project(request, row, get_edo_members, resolver=None):
     """Собирает подтверждённые поля ОКС в формате основной выгрузки."""
     number = row["id_oks"]
     project = {
@@ -264,6 +279,11 @@ async def read_project(request, row, get_edo_members):
         if isinstance(value, str) and value.strip():
             project[key] = value
 
+    if row.get("_edo_project_id"):
+        # Сохраняем происхождение явной связи; не записываем её обратно в ИСУП.
+        project["external_id"] = row["_edo_project_id"]
+        project["external_id_source"] = "cli_override"
+
     try:
         project.update(await read_http_finance(request, card))
     except RegistryOpenError as error:
@@ -275,6 +295,12 @@ async def read_project(request, row, get_edo_members):
         project["schedule_error"] = str(error)
 
     try:
+        if not row.get("_edo_project_id") and not (
+            isinstance(project.get("external_id"), str)
+            and re.fullmatch(r"[0-9a-fA-F]{24}", project["external_id"])
+        ) and resolver is not None:
+            project["external_id"], project["external_bus_id"] = await resolver.resolve(card)
+            project["external_id_source"] = "edo_external_bus_id"
         project.update(await read_http_edo(get_edo_members, project.get("external_id")))
     except (RegistryOpenError, ValueError, TypeError, KeyError, AttributeError) as error:
         project["edo_error"] = (

@@ -7,7 +7,7 @@ from src.web.analytics.monitoring import project_monitoring, paginate_monitoring
 class MonitoringTests(unittest.TestCase):
     def test_search_before_ten_row_pagination(self):
         rows = [{"number": 1000 + i, "name": f"Школа {i}" if i < 23 else "Бассейн",
-                 "author_supervision": [], "build_control": [], "rd_status": "Загружена"}
+                 "author_supervision": [], "build_control": [], "rd_status": "Загружена", "itd_status": "Нет данных"}
                 for i in range(30)]
         result = paginate_monitoring(rows, 2, search="  ШКОЛА  ")
         self.assertEqual((result["total"], result["page_count"], result["first"], result["last"]), (23, 3, 11, 20))
@@ -21,7 +21,7 @@ class MonitoringTests(unittest.TestCase):
 
     def test_pagination_preserves_totals_and_snapshot_order(self):
         rows = [{"number": i, "author_supervision": ["org"] if i == 0 else [],
-                 "build_control": [], "rd_status": "Загружена"} for i in range(148)]
+                 "build_control": [], "rd_status": "Загружена", "itd_status": "Нет данных"} for i in range(148)]
         first = paginate_monitoring(rows, 1, 25)
         last = paginate_monitoring(rows, 6, 25)
         self.assertEqual((first["first"], first["last"], first["page_count"]), (1, 25, 6))

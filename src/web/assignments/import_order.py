@@ -10,10 +10,10 @@ from sqlalchemy import select, text
 
 from src.parser.report import REPORT_TIMEZONE
 from src.shared.database import create_ingestion_sessions
-from src.web.projects.projects_model import Project, ProjectSnapshot
-from src.web.snapshots.models import Snapshot
-from src.web.snapshots.queries import latest_available_snapshot
-from .models import Assignment, AssignmentOrderEntry
+from src.web.projects.projects_models import Project, ProjectSnapshot
+from src.web.snapshots.snapshots_models import Snapshot
+from src.web.snapshots.snapshots_queries import latest_available_snapshot
+from .assignments_models import Assignment, AssignmentOrderEntry
 
 
 def normalize_name(name):

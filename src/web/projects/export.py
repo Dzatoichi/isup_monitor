@@ -10,24 +10,24 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy import select, tuple_
 
 from src.web.assignments.expressions import current_project_report
-from src.web.assignments.models import Assignment
+from src.web.assignments.assignments_models import Assignment
 from src.parser.report import REPORT_FIELDS, parse_date
-from src.web.pir.models import PirDocumentSnapshot
-from src.web.documents.models import DocumentOperationSnapshot
-from src.web.organizations.models import ProjectOrganizationSnapshot
-from src.web.participants.models import ProjectParticipantSnapshot
+from src.web.pir.pir_models import PirDocumentSnapshot
+from src.web.documents.documents_models import DocumentOperationSnapshot
+from src.web.organizations.organizations_models import ProjectOrganizationSnapshot
+from src.web.participants.participants_models import ProjectParticipantSnapshot
 
-from .projects_model import Project, ProjectSnapshot
+from .projects_models import Project, ProjectSnapshot
 from .export_facts import management_facts, CONTROL_ROLES
 from src.web.analytics.monitoring import ROLE_LABELS
-from src.web.snapshots.models import Snapshot
-from src.web.snapshots.queries import latest_available_snapshot
-from src.web.ingestions.models import IngestionRun
-from src.web.events.models import ProjectEvent
-from src.web.regulations.models import Regulation
+from src.web.snapshots.snapshots_models import Snapshot
+from src.web.snapshots.snapshots_queries import latest_available_snapshot
+from src.web.ingestions.ingestions_models import IngestionRun
+from src.web.events.events_models import ProjectEvent
+from src.web.regulations.regulations_models import Regulation
 from src.web.projects.followups import ProjectFollowUp
-from src.web.users.models import User
-from src.web.views import event_value
+from src.web.users.users_models import User
+from src.web.events.event_formatting import event_value
 from src.parser.report import REPORT_TIMEZONE
 
 

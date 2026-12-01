@@ -3,11 +3,11 @@
 from sqlalchemy import Text, case, func, literal, or_
 from sqlalchemy.dialects.postgresql import JSONB
 
-from src.web.projects.projects_model import ProjectSnapshot
-from src.web.snapshots.models import Snapshot
-from src.web.snapshots.queries import latest_available_snapshot
+from src.web.projects.projects_models import ProjectSnapshot
+from src.web.snapshots.snapshots_models import Snapshot
+from src.web.snapshots.snapshots_queries import latest_available_snapshot
 
-from .models import Assignment
+from .assignments_models import Assignment
 
 
 def current_project_report():

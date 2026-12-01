@@ -5,19 +5,19 @@ from sqlalchemy.pool import NullPool
 
 from src.config import settings
 from src.shared.database import Base
-from src.web.pir import models as pir_models
-from src.web.assignments import models as assignment_models
-from src.web.regulations import models as regulation_models
-from src.web.events import models as event_models
-from src.web.auth import models as auth_models
-from src.web.users import models as user_models
-from src.web.contracts import models as contract_models
-from src.web.documents import models as document_models
-from src.web.organizations import models as organization_models
-from src.web.participants import models as participant_models
-from src.web.projects import projects_model
+from src.web.pir import pir_models as pir_models
+from src.web.assignments import assignments_models as assignment_models
+from src.web.regulations import regulations_models as regulation_models
+from src.web.events import events_models as event_models
+from src.web.auth import auth_models as auth_models
+from src.web.users import users_models as user_models
+from src.web.contracts import contracts_models as contract_models
+from src.web.documents import documents_models as document_models
+from src.web.organizations import organizations_models as organization_models
+from src.web.participants import participants_models as participant_models
+from src.web.projects import projects_models
 from src.web.projects import followups as followup_models
-from src.web.mcp import models as mcp_models
+from src.web.mcp import mcp_models as mcp_models
 
 # Показываем начало транзакции и номера применяемых миграций в консоли.
 if context.config.config_file_name:

@@ -208,10 +208,10 @@ uv run python -m src.web.mcp.cli deliveries
 ## Где смотреть код
 
 - `src/web/mcp/server.py` — MCP-инструменты, авторизация, описание поведения Алисы;
-- `src/web/mcp/service.py` — закрепления, проблемы, подготовка и журнал отправки;
+- `src/web/mcp/mcp_service.py` — закрепления, проблемы, подготовка и журнал отправки;
 - `src/web/mcp/mail.py` — SMTP и разрешённые домены;
 - `src/web/mcp/cli.py` — адресаты, ключи, отзыв и просмотр журнала;
-- `src/web/mcp/models.py` и миграция `0011_mcp_mail` — таблицы интеграции;
+- `src/web/mcp/mcp_models.py` и миграция `0011_mcp_mail` — таблицы интеграции;
 - `src/web/projects/export_facts.py` — общие с Excel проверки.
 
 Локальная проверка без отправки:

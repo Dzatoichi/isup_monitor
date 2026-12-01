@@ -2,10 +2,10 @@
 import argparse
 from sqlalchemy import select, text
 from src.shared.database import create_ingestion_sessions
-from src.web.snapshots.models import Snapshot
-from src.web.events.dao import EventDAO
-from src.web.assignments import models as assignment_models
-from src.web.regulations import models as regulation_models
+from src.web.snapshots.snapshots_models import Snapshot
+from src.web.events.events_dao import EventDAO
+from src.web.assignments import assignments_models as assignment_models
+from src.web.regulations import regulations_models as regulation_models
 
 
 def main():

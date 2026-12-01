@@ -1,11 +1,11 @@
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from src.web.pir.models import PirDocumentSnapshot
-from src.web.contracts.models import ProjectContractSnapshot
-from src.web.documents.models import DocumentOperationSnapshot
-from src.web.organizations.models import ProjectOrganizationSnapshot
-from src.web.participants.models import ProjectParticipantSnapshot
+from src.web.pir.pir_models import PirDocumentSnapshot
+from src.web.contracts.contracts_models import ProjectContractSnapshot
+from src.web.documents.documents_models import DocumentOperationSnapshot
+from src.web.organizations.organizations_models import ProjectOrganizationSnapshot
+from src.web.participants.participants_models import ProjectParticipantSnapshot
 
 
 class RelatedSnapshotDAO:

@@ -9,10 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from src.shared.database import db_helper
-from src.web.users.models import User
+from src.web.users.users_models import User
 
 from .mail import corporate_email
-from .models import AccessToken, Employee, MailDelivery
+from .mcp_models import AccessToken, Employee, MailDelivery
 
 
 async def run(args):

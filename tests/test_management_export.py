@@ -11,9 +11,9 @@ from openpyxl import load_workbook
 from src.web.projects.export import HEADERS, build_workbook
 from src.web.projects.export_facts import management_facts
 from src.web.exports.scheduler import next_run
-from src.web.exports.service import atomic_write
+from src.web.exports.exports_service import atomic_write
 from src.web.exports.disk import DiskService, DeliveryError
-from src.web.regulations.schemas import TrafficRules
+from src.web.regulations.regulations_schemas import TrafficRules
 from src.parser.http_registry import read_registry_rows
 from src.parser.auth import RegistryOpenError
 from src.parser.report import REPORT_TIMEZONE

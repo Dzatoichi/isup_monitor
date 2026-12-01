@@ -21,6 +21,7 @@ from .projects_model import Project, ProjectSnapshot
 from .export_facts import management_facts, CONTROL_ROLES
 from src.web.analytics.monitoring import ROLE_LABELS
 from src.web.snapshots.models import Snapshot
+from src.web.snapshots.queries import latest_available_snapshot
 from src.web.ingestions.models import IngestionRun
 from src.web.events.models import ProjectEvent
 from src.web.regulations.models import Regulation
@@ -192,8 +193,7 @@ async def load_export_rows(session, snapshot_id, scope, *, show_contacts):
         follow_up_statement = follow_up_statement.where(ProjectFollowUp.oks_number.in_(scope))
     follow_ups = (await session.execute(follow_up_statement)).all()
     by_number = {number: (project_id, report) for project_id, number, report, _ in projects}
-    latest_id = await session.scalar(select(Snapshot.id).where(Snapshot.status.in_(("ready", "partial")))
-                                     .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc()).limit(1))
+    latest_id = await session.scalar(latest_available_snapshot(Snapshot.id))
     assignments = {item.oks_number: item for item in await session.scalars(
         select(Assignment).where(Assignment.oks_number.in_(by_number))
     )} if snapshot_id == latest_id else {}

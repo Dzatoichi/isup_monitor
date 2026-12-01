@@ -12,6 +12,7 @@ from src.parser.report import REPORT_TIMEZONE
 from src.shared.database import create_ingestion_sessions
 from src.web.projects.projects_model import Project, ProjectSnapshot
 from src.web.snapshots.models import Snapshot
+from src.web.snapshots.queries import latest_available_snapshot
 from .models import Assignment, AssignmentOrderEntry
 
 
@@ -45,8 +46,7 @@ def run(path, *, apply=False, backup_dir="output/assignments"):
     try:
         with sessions.begin() as session:
             session.execute(text("SELECT pg_advisory_xact_lock(3765010)"))
-            latest = session.scalar(select(Snapshot.id).where(Snapshot.status.in_(("ready", "partial")))
-                                    .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc()).limit(1))
+            latest = session.scalar(latest_available_snapshot(Snapshot.id))
             projects = {number: (name, stage) for number, name, stage in session.execute(
                 select(Project.oks_number, ProjectSnapshot.name, ProjectSnapshot.stage)
                 .join(ProjectSnapshot, ProjectSnapshot.project_id == Project.id)

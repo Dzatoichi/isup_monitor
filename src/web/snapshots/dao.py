@@ -10,6 +10,7 @@ from src.web.projects.projects_model import ProjectSnapshot
 from src.web.projects.snapshot_fields import project_snapshot_values
 
 from .models import Snapshot
+from .queries import latest_available_snapshot
 
 
 class SnapshotDAO:
@@ -72,10 +73,4 @@ class SnapshotDAO:
 
     @staticmethod
     def get_latest_available(session: Session) -> Snapshot | None:
-        statement = (
-            select(Snapshot)
-            .where(Snapshot.status.in_(("ready", "partial")))
-            .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc())
-            .limit(1)
-        )
-        return session.scalar(statement)
+        return session.scalar(latest_available_snapshot())

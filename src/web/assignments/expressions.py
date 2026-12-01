@@ -1,22 +1,18 @@
 """Текущие закрепления поверх последнего снимка без перезаписи его истории."""
 
-from sqlalchemy import Text, case, func, literal, select, or_
+from sqlalchemy import Text, case, func, literal, or_
 from sqlalchemy.dialects.postgresql import JSONB
 
 from src.web.projects.projects_model import ProjectSnapshot
 from src.web.snapshots.models import Snapshot
+from src.web.snapshots.queries import latest_available_snapshot
 
 from .models import Assignment
 
 
 def current_project_report():
     """Строит SQL-представление последнего снимка с текущими закреплениями. Сохранённый снимок не перезаписывается."""
-    latest = (
-        select(Snapshot.id)
-        .where(Snapshot.status.in_(("ready", "partial")))
-        .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc())
-        .limit(1).scalar_subquery()
-    )
+    latest = latest_available_snapshot(Snapshot.id).scalar_subquery()
     fields = []
     for source_key, label, assigned in (
         ("project_manager", "Руководитель проекта", Assignment.manager),

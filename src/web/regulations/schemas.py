@@ -41,8 +41,6 @@ class TrafficRules(BaseModel):
             raise ValueError("Неизвестная стадия регистрации ОЖР")
         if self.exchange_yellow_days >= self.exchange_red_days:
             raise ValueError("Красный порог обмена должен быть больше жёлтого")
-        allowed = {"name", "stage", "state", "progress", "customer", "construction_deputy",
-                   "project_manager", "contract_cost", "spent", "risks", "external_id"}
-        if not set(self.required_fields) <= allowed:
+        if not set(self.required_fields) <= FIELD_LABELS.keys():
             raise ValueError("Неизвестное обязательное поле")
         return self

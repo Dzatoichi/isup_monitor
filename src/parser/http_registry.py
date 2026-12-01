@@ -294,8 +294,22 @@ async def read_project(request, row, get_edo_members, resolver=None):
     except RegistryOpenError as error:
         project["schedule_error"] = str(error)
 
+    await _read_project_edo(project, card, row.get("_edo_project_id"), get_edo_members, resolver)
+
     try:
-        if not row.get("_edo_project_id") and not (
+        documents = await read_http_documents(request, card.get("attr_169_"))
+    except RegistryOpenError as error:
+        project["documents_error"] = str(error)
+    else:
+        project["documents"] = documents
+        project["operation_dates"] = [document["document_on"] for document in documents]
+    return project
+
+
+async def _read_project_edo(project, card, override_id, get_edo_members, resolver):
+    """Заполняет разделы ЭДО, сохраняя ошибку каждого раздела отдельно."""
+    try:
+        if not override_id and not (
             isinstance(project.get("external_id"), str)
             and re.fullmatch(r"[0-9a-fA-F]{24}", project["external_id"])
         ) and resolver is not None:
@@ -322,15 +336,6 @@ async def read_project(request, row, get_edo_members, resolver=None):
             project["itd_acts"] = await read_http_itd_acts(get_edo_members, project["external_id"])
         except (RegistryOpenError, PlaywrightError, ValueError, TypeError) as error:
             project["itd_error"] = str(error) if isinstance(error, RegistryOpenError) else "Не удалось разобрать ИТД"
-
-    try:
-        documents = await read_http_documents(request, card.get("attr_169_"))
-    except RegistryOpenError as error:
-        project["documents_error"] = str(error)
-    else:
-        project["documents"] = documents
-        project["operation_dates"] = [document["document_on"] for document in documents]
-    return project
 
 
 async def read_http_general_journal(request, project_id):

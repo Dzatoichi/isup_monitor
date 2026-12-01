@@ -15,6 +15,7 @@ from src.web.projects.export import load_export_rows
 from src.web.projects.followups import ProjectFollowUp
 from src.web.regulations.models import Regulation
 from src.web.snapshots.models import Snapshot
+from src.web.snapshots.queries import latest_available_snapshot
 from src.web.users.service import UserService
 
 from .mail import check_mail_config, corporate_email, submit_mail
@@ -117,8 +118,7 @@ async def find_project_candidates(session, actor, query="", manager_id=None, pag
     if page < 1:
         raise ValueError("Номер страницы должен быть положительным")
     scope = await UserService.project_scope(session, actor)
-    snapshot = await session.scalar(select(Snapshot).where(Snapshot.status.in_(("ready", "partial")))
-                                    .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc()).limit(1))
+    snapshot = await session.scalar(latest_available_snapshot())
     if snapshot is None:
         raise ValueError("Нет завершённых снимков")
     reports = await owner_reports(session, await AnalyticsDAO.get_reports(session, [snapshot.id], scope), manager_id, manager_name)
@@ -137,8 +137,7 @@ async def employee_projects(session, actor, employee_id, report_scope="employee"
     if employee is None or not employee.active or employee.directory_active is False:
         raise ValueError("Сотрудник не найден или отключён")
     scope = await UserService.project_scope(session, actor)
-    snapshot = await session.scalar(select(Snapshot).where(Snapshot.status.in_(("ready", "partial")))
-                                    .order_by(Snapshot.exported_on.desc(), Snapshot.id.desc()).limit(1))
+    snapshot = await session.scalar(latest_available_snapshot())
     if snapshot is None:
         raise ValueError("Нет завершённых снимков")
     reports = await AnalyticsDAO.get_reports(session, [snapshot.id], scope)
@@ -209,9 +208,13 @@ async def prepare_report(session, actor, employee_id, analysis="", report_scope=
     employee, snapshot, projects = await employee_projects(session, actor, employee_id, report_scope, **criteria)
     recipient = corporate_email(employee.email)
     numbers = [row["oks_number"] for row in projects]
-    subject = (f"ИСУП: выбранные объекты ({len(numbers)}) — снимок №{snapshot.id}" if report_scope == "selected" else
-               f"ИСУП: общая сводка — снимок №{snapshot.id}" if report_scope == "registry"
-               else f"ИСУП: объекты {employee.name} — снимок №{snapshot.id}")
+    if report_scope == "selected":
+        subject_title = f"выбранные объекты ({len(numbers)})"
+    elif report_scope == "registry":
+        subject_title = "общая сводка"
+    else:
+        subject_title = f"объекты {employee.name}"
+    subject = f"ИСУП: {subject_title} — снимок №{snapshot.id}"
     body = analysis
     attachment_data = attachment_name = attachment_sha256 = None
     if attach_excel:

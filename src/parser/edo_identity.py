@@ -30,11 +30,6 @@ class EdoProjectResolver:
         if len(identifiers) != 1:
             raise RegistryOpenError("В карточке указаны разные UUID интеграции ЭДО; требуется сверка")
         identifier = next(iter(identifiers))
-        if not identifiers:
-            raise RegistryOpenError("В карточке нет ID проекта ЭДО и UUID интеграции")
-        if len(identifiers) != 1:
-            raise RegistryOpenError("В карточке указаны разные UUID интеграции ЭДО; требуется сверка")
-        identifier = identifiers.pop()
         # Общий справочник загружается один раз, включая параллельный обход объектов.
         async with self.lock:
             if self.index is None and self.error is None:

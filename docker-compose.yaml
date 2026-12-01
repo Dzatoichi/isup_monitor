@@ -5,7 +5,7 @@ services:
     build:
       context: .
       target: api
-    env_file: .env
+    env_file: ${ISUP_ENV_FILE:-.env}
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -29,7 +29,7 @@ services:
     build:
       context: .
       target: parser
-    env_file: .env
+    env_file: ${ISUP_ENV_FILE:-.env}
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -64,7 +64,7 @@ services:
     build:
       context: .
       target: api
-    env_file: .env
+    env_file: ${ISUP_ENV_FILE:-.env}
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"

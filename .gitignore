@@ -9,10 +9,13 @@ wheels/
 # Virtual environments
 .venv/
 .env
+.env.*
+!.env.example
 
 
 .DS_Store
 output/exports/
+backups/
 output/alice-knowledge/
 output/assignments/
 /КОМАНДЫ.txt

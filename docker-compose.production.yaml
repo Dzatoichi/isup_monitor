@@ -1,0 +1,16 @@
+services:
+  api:
+    restart: unless-stopped
+    environment:
+      # На хосте API доступен только через loopback. Nginx задаёт эти заголовки.
+      FORWARDED_ALLOW_IPS: "*"
+      WEB_COOKIE_SECURE: "true"
+    # Callback OAuth содержит code и state в строке запроса.
+    entrypoint: ["sh", "-c", "alembic upgrade head && exec uvicorn src.web.app:app --host 0.0.0.0 --port 8000 --no-access-log"]
+
+  postgres:
+    restart: unless-stopped
+    ports: !reset []
+
+  scheduler:
+    restart: unless-stopped

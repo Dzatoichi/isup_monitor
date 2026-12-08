@@ -32,5 +32,5 @@ FROM runtime AS api
 # Парсер использует Playwright только как HTTP-клиент; браузерные бинарники не устанавливаются.
 FROM runtime AS parser
 
-ENTRYPOINT ["sh", "-c", "alembic upgrade head && exec isup-monitor \"$@\"", "--"]
-CMD ["--save-db"]
+ENTRYPOINT ["isup-monitor"]
+CMD ["--http", "--save-db"]

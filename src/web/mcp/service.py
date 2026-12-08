@@ -15,7 +15,7 @@ from src.web.projects.export import load_export_rows
 from src.web.projects.followups import ProjectFollowUp
 from src.web.regulations.models import Regulation
 from src.web.snapshots.models import Snapshot
-from src.web.snapshots.queries import latest_available_snapshot
+from src.web.snapshots.queries import latest_available_snapshot, registry_snapshot
 from src.web.users.service import UserService
 
 from .mail import check_mail_config, corporate_email, submit_mail
@@ -56,7 +56,7 @@ async def snapshot_changes(session, actor, employee, snapshot, report_scope, sel
     check_report_scope(actor, report_scope)
     scope = await UserService.project_scope(session, actor)
     previous = await session.scalar(select(Snapshot).where(
-        Snapshot.status.in_(("ready", "partial")),
+        registry_snapshot(),
         tuple_(Snapshot.exported_on, Snapshot.id) < (snapshot.exported_on, snapshot.id),
     ).order_by(Snapshot.exported_on.desc(), Snapshot.id.desc()).limit(1))
     if previous is None:

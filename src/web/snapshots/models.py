@@ -13,6 +13,7 @@ class Snapshot(Base):
     __tablename__ = "snapshots"
     __table_args__ = (
         CheckConstraint("status IN ('running', 'ready', 'partial', 'failed')", name="ck_snapshot_status"),
+        CheckConstraint("coverage IN ('full', 'limited', 'selected', 'archived')", name="ck_snapshot_coverage"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -20,4 +21,5 @@ class Snapshot(Base):
     run_id: Mapped[int] = mapped_column(ForeignKey(IngestionRun.id), unique=True)
     exported_on: Mapped[date]
     status: Mapped[str] = mapped_column(String(12))
+    coverage: Mapped[str | None] = mapped_column(String(12))
 

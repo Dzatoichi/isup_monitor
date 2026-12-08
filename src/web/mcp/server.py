@@ -101,7 +101,7 @@ async def get_employee_problems(employee_id: int, ctx: Context, page: int = 1,
                                              selected_numbers={p["oks_number"] for p in projects}) if page == 1 else None
         return {"employee_id": employee.id, "employee_name": employee.name,
                 "snapshot_id": snapshot.id, "exported_on": snapshot.exported_on.isoformat(),
-                "snapshot_status": snapshot.status, "report_scope": report_scope,
+                "snapshot_status": snapshot.status, "snapshot_coverage": snapshot.coverage, "report_scope": report_scope,
                 "comparison": comparison, "project_count": len(projects),
                 "page": page, "page_count": (len(projects) + 9) // 10,
                 "projects": projects[(page - 1) * 10:page * 10]}

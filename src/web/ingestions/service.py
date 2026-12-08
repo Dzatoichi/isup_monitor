@@ -39,7 +39,7 @@ class IngestionQueryService:
 
 
 class IngestionService:
-    def __init__(self, sessions: sessionmaker[Session], exchange_threshold: int) -> None:
+    def __init__(self, sessions: sessionmaker[Session], exchange_threshold: int, *, coverage: str) -> None:
         """Открывает запуск выгрузки и закрепляет за снимком версию правил, действующую на дату сбора."""
         self.sessions = sessions
         self.exported_on = datetime.now(REPORT_TIMEZONE).date()
@@ -49,7 +49,7 @@ class IngestionService:
         with sessions.begin() as session:
             regulation = RegulationDAO.ensure_applicable(session, self.exported_on)
             self.rules = TrafficRules.model_validate(regulation.rules if regulation else {}).model_dump()
-            self.run_id, self.snapshot_id = IngestionDAO.start_run(session, self.exported_on)
+            self.run_id, self.snapshot_id = IngestionDAO.start_run(session, self.exported_on, coverage)
             session.get_one(Snapshot, self.snapshot_id).regulation_id = regulation.id if regulation else None
 
     def save_project(self, record: dict[str, Any]) -> None:

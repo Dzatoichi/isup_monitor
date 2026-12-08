@@ -1,6 +1,21 @@
 name: isup-monitor
 
 services:
+  migrate:
+    build:
+      context: .
+      target: api
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:?Укажите DB_USER в .env}
+      DB_PASS: ${DB_PASS:?Укажите DB_PASS в .env}
+      DB_NAME: ${DB_NAME:?Укажите DB_NAME в .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+
   api:
     build:
       context: .
@@ -10,10 +25,9 @@ services:
       DB_HOST: postgres
       DB_PORT: "5432"
     depends_on:
-      postgres:
-        condition: service_healthy
-    entrypoint: ["sh", "-c", "alembic upgrade head && exec uvicorn src.web.app:app --host 0.0.0.0 --port 8000"]
-    command: []
+      migrate:
+        condition: service_completed_successfully
+    command: ["uvicorn", "src.web.app:app", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
       - export_files:/app/output/exports:ro
     ports:
@@ -37,8 +51,8 @@ services:
     volumes:
       - export_files:/app/output/exports
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     init: true
     stop_grace_period: 30s
     shm_size: "512m"
@@ -70,10 +84,9 @@ services:
       DB_PORT: "5432"
       ISUP_EXPORT_DIR: /app/output/exports
     depends_on:
-      postgres:
-        condition: service_healthy
-    entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m src.web.exports.scheduler"]
-    command: []
+      migrate:
+        condition: service_completed_successfully
+    command: ["python", "-m", "src.web.exports.scheduler"]
     init: true
     stop_grace_period: 30s
     volumes:

@@ -4,6 +4,7 @@ from src.web.assignments.expressions import current_project_report
 from src.web.assignments.models import Assignment
 from src.web.projects.projects_model import Project, ProjectSnapshot
 from src.web.snapshots.models import Snapshot
+from src.web.snapshots.queries import registry_snapshot
 from src.web.organizations.models import ProjectOrganizationSnapshot
 from src.web.participants.models import ProjectParticipantSnapshot
 from src.web.pir.models import PirDocumentSnapshot
@@ -54,7 +55,7 @@ class AnalyticsDAO:
         statement = (
             select(Snapshot)
             .where(
-                Snapshot.status.in_(("ready", "partial")),
+                registry_snapshot(),
                 tuple_(Snapshot.exported_on, Snapshot.id) <= (snapshot.exported_on, snapshot.id),
             )
             .order_by(Snapshot.exported_on, Snapshot.id)

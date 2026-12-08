@@ -10,4 +10,5 @@ class SnapshotRead(BaseModel):
     run_id: int
     exported_on: date
     status: str
+    coverage: str | None = None
     regulation_id: int | None = None

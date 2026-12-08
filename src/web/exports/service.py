@@ -58,7 +58,7 @@ class ExportService:
         content = build_workbook(rows, show_contacts=False)
         atomic_write(path, content)
         manifest = {
-            "snapshot_id": snapshot.id, "snapshot_status": snapshot.status,
+            "snapshot_id": snapshot.id, "snapshot_status": snapshot.status, "snapshot_coverage": snapshot.coverage,
             "snapshot_date": snapshot.exported_on.isoformat(),
             "export_version": version,
             "generated_at": generated_at_text,

@@ -65,6 +65,39 @@ HTTP-парсер получает токен ЭДО через ИСУП и пр
 конфликте UUID или нескольких проектах с одним UUID связь не угадывается,
 а фиксируется ошибка чтения. Сопоставление действует на настроенном сервере ЭДО.
 
+### Один запрос к «МЕГАПОЛИС» с хоста
+
+Запустите из корня проекта после `uv sync --locked`. Нужны сетевой доступ к
+API, выданный сертификат и токен. Укажите путь к сертификату в аргументе
+команды. Python запросит токен без отображения ввода и выведет JSON первой
+страницы с лимитом в одну карточку.
+
+```sh
+.venv/bin/python - 'https://192.168.178.84:44443' '/путь/к/api-edge.crt' <<'PY'
+import asyncio
+import json
+import ssl
+import sys
+from getpass import getpass
+
+from src.parser.megapolis.megapolis_client import ClientMP
+
+
+async def main():
+    base_url, certificate = sys.argv[1:]
+    tls = ssl.create_default_context(cafile=certificate)
+    client = ClientMP(base_url, getpass("Токен МЕГАПОЛИС: ").strip(), verify=tls)
+    try:
+        result = await client.get_objects(limit=1)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    finally:
+        await client.aclose()
+
+
+asyncio.run(main())
+PY
+```
+
 ### Закрепления РП по приказу
 
 В «Закреплениях» перечни приказа сгруппированы по сотрудникам. Видны исходное

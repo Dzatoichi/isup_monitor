@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     MAIL_FROM: str = ""
     YANDEX_DIRECTORY_ORG_ID: str = ""
     YANDEX_DIRECTORY_TOKEN: SecretStr | None = None
+    MP_TOKEN: SecretStr | None = None
+    MP_BASE_URL: str
 
     model_config = SettingsConfigDict(
         env_file=".env", 

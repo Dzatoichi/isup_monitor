@@ -466,7 +466,15 @@ def main():
                 from src.shared.database import create_ingestion_sessions
                 from src.web.ingestions.ingestions_service import IngestionService
 
-                ingestion = IngestionService(create_ingestion_sessions(), args.exchange_threshold)
+                if args.oks:
+                    coverage = "selected"
+                elif args.limit is not None:
+                    coverage = "limited"
+                elif args.archive == "archived":
+                    coverage = "archived"
+                else:
+                    coverage = "full"
+                ingestion = IngestionService(create_ingestion_sessions(), args.exchange_threshold, coverage=coverage)
             # Служебные сообщения отправляем в stderr, чтобы stdout содержал только JSON.
             with redirect_stdout(sys.stderr):
                 previous_handler = signal.signal(signal.SIGTERM, stop_on_sigterm)

@@ -255,6 +255,7 @@ async def load_export_rows(session, snapshot_id, scope, *, show_contacts):
         ("Начало сбора", run.started_at.astimezone(REPORT_TIMEZONE).isoformat()),
         ("Окончание сбора", run.finished_at.astimezone(REPORT_TIMEZONE).isoformat() if run.finished_at else "Не завершено"),
         ("Часовой пояс", "Asia/Krasnoyarsk"), ("Статус снимка", snapshot.status),
+        ("Охват сбора", snapshot.coverage or "Не указан в старом снимке"),
         ("Рабочих объектов подтверждено", sum(source.get("archived") is False for _, _, _, source in projects)),
         ("Архивных объектов подтверждено", sum(source.get("archived") is True for _, _, _, source in projects)),
         ("Архивность неизвестна", sum(type(source.get("archived")) is not bool for _, _, _, source in projects)),

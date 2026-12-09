@@ -19,12 +19,12 @@ class IngestionDAO:
         return (await session.scalars(statement)).all()
 
     @staticmethod
-    def start_run(session: Session, exported_on: date) -> tuple[int, int]:
+    def start_run(session: Session, exported_on: date, coverage: str) -> tuple[int, int]:
         run = IngestionRun(status="running")
         session.add(run)
         session.flush()
 
-        snapshot = Snapshot(run_id=run.id, exported_on=exported_on, status="running")
+        snapshot = Snapshot(run_id=run.id, exported_on=exported_on, status="running", coverage=coverage)
         session.add(snapshot)
         session.flush()
         return run.id, snapshot.id

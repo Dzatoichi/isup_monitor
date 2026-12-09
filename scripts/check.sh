@@ -37,6 +37,7 @@ run_python() (
         PYTHONPATH="$root" PYTHONDONTWRITEBYTECODE=1 PYTHON_DOTENV_DISABLED=1 \
         DB_HOST=127.0.0.1 DB_PORT="$db_port" DB_USER=isup_test \
         DB_PASS=isup_test DB_NAME=isup_test \
+        ISUP_TEST_POSTGRES="${isup_test_postgres:-0}" \
         "$python" "$@"
 )
 
@@ -71,4 +72,6 @@ if [ "${1:-}" = --postgres ]; then
     done
     run_python -m alembic -c "$root/alembic.ini" upgrade head
     run_python -m alembic -c "$root/alembic.ini" current --check-heads
+    isup_test_postgres=1
+    run_python -m unittest discover -s "$root/tests" -p test_snapshot_publication.py -v
 fi

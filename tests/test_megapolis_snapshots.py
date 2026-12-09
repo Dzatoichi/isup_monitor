@@ -13,9 +13,9 @@ from starlette.routing import Mount
 from src.parser.megapolis.megapolis_client import ClientMP
 from src.shared.database import db_helper
 from src.web.mcp import server
-from src.web.mcp.models import AccessToken
+from src.web.mcp.mcp_models import AccessToken
 from src.web.megapolis.service import MegapolisError, collect_snapshot, read_fields, read_objects
-from src.web.users.models import User
+from src.web.users.users_models import User
 
 
 def source_client(*, duplicate=False):

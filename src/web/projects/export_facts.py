@@ -1,7 +1,7 @@
 """Готовит проверяемые факты и действия для руководителя и анализа в Алисе."""
 
 from src.web.analytics.monitoring import project_monitoring, ROLE_LABELS
-from src.web.regulations.schemas import TrafficRules
+from src.web.regulations.regulations_schemas import TrafficRules
 
 
 CONTROL_ROLES = ("CUSTOMER", "GENERAL_CONTRACTOR", "CONTRACTOR", "GENERAL_DESIGNER",

@@ -9,11 +9,15 @@ wheels/
 # Virtual environments
 .venv/
 .env
+.env.*
+!.env.example
 docker-compose.override.yaml
 
 
 .DS_Store
 output/exports/
+output/isup-cron.*
+backups/
 output/alice-knowledge/
 output/assignments/
 /КОМАНДЫ.txt

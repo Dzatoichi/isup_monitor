@@ -14,7 +14,7 @@ from src.config import settings
 from src.web.mcp.excel import build_attachment
 from src.web.mcp.mail import submit_mail
 from src.web.mcp.selection import select_objects
-from src.web.mcp.service import prepare_report, send_report, owner_reports
+from src.web.mcp.mcp_service import prepare_report, send_report, owner_reports
 from src.web.projects.export import HEADERS, build_workbook
 
 
@@ -93,7 +93,7 @@ class PrepareAttachmentTests(unittest.IsolatedAsyncioTestCase):
     async def test_old_registry_attachment_cannot_be_sent(self):
         session = AsyncMock()
         session.scalar.return_value = Row(id="old", user_id=15, status="draft", report_scope="registry", attachment_data=b"old-xlsx")
-        with patch("src.web.mcp.service.submit_mail") as smtp:
+        with patch("src.web.mcp.mcp_service.submit_mail") as smtp:
             with self.assertRaisesRegex(ValueError, "В старом черновике"):
                 await send_report(session, Row(id=15, role="admin"), True, "old")
             smtp.assert_not_called()
@@ -117,9 +117,9 @@ class PrepareAttachmentTests(unittest.IsolatedAsyncioTestCase):
         actor = Row(id=15, role="admin")
         snapshot = Row(id=53, exported_on=date(2026, 11, 30))
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as selected, \
-             patch("src.web.mcp.service.load_export_rows", new_callable=AsyncMock, return_value={}) as rows, \
-             patch("src.web.mcp.service.build_attachment", return_value=b"xlsx-bytes"):
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as selected, \
+             patch("src.web.mcp.mcp_service.load_export_rows", new_callable=AsyncMock, return_value={}) as rows, \
+             patch("src.web.mcp.mcp_service.build_attachment", return_value=b"xlsx-bytes"):
             selected.return_value = Row(id=2, name="Лаевский", email="rp@company.ru"), snapshot, [{"oks_number": 3}, {"oks_number": 7}]
             result = await prepare_report(session, actor, 2, "Текст Алисы", "selected", oks_numbers=[3, 7], attach_excel=True)
             rows.assert_awaited_once_with(session, 53, {3, 7}, show_contacts=False)
@@ -135,9 +135,9 @@ class PrepareAttachmentTests(unittest.IsolatedAsyncioTestCase):
         session.add = Mock()
         session.scalar.return_value = None
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as selected, \
-             patch("src.web.mcp.service.load_export_rows", new_callable=AsyncMock, return_value={}), \
-             patch("src.web.mcp.service.build_attachment", side_effect=[b"first", b"changed"]):
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as selected, \
+             patch("src.web.mcp.mcp_service.load_export_rows", new_callable=AsyncMock, return_value={}), \
+             patch("src.web.mcp.mcp_service.build_attachment", side_effect=[b"first", b"changed"]):
             selected.return_value = Row(id=2, name="Лаевский", email="rp@company.ru"), Row(id=53, exported_on=date(2026, 11, 30)), [{"oks_number": 3}]
             await prepare_report(session, Row(id=15), 2, "Тот же текст", "selected", oks_numbers=[3], attach_excel=True)
             first = session.add.call_args.args[0].dedup_key
@@ -150,8 +150,8 @@ class PrepareAttachmentTests(unittest.IsolatedAsyncioTestCase):
             selection={"oks_numbers": [3]}, snapshot_id=53, recipient="rp@company.ru", project_numbers=[3],
             attachment_data=b"changed", attachment_name="test.xlsx", attachment_sha256=hashlib.sha256(b"original").hexdigest())
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as selected, \
-             patch("src.web.mcp.service.submit_mail") as smtp:
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as selected, \
+             patch("src.web.mcp.mcp_service.submit_mail") as smtp:
             selected.return_value = Row(email="rp@company.ru"), Row(id=53), [{"oks_number": 3}]
             with self.assertRaisesRegex(ValueError, "Контрольная сумма"):
                 await send_report(session, Row(id=15, role="admin"), True, "test")
@@ -163,9 +163,9 @@ class PrepareAttachmentTests(unittest.IsolatedAsyncioTestCase):
         session.add = Mock()
         session.scalar.return_value = None
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as selected, \
-             patch("src.web.mcp.service.load_export_rows", new_callable=AsyncMock) as rows, \
-             patch("src.web.mcp.service.build_attachment") as builder:
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as selected, \
+             patch("src.web.mcp.mcp_service.load_export_rows", new_callable=AsyncMock) as rows, \
+             patch("src.web.mcp.mcp_service.build_attachment") as builder:
             selected.return_value = Row(id=2, name="Лаевский", email="rp@company.ru"), Row(id=53), [{"oks_number": 3}]
             result = await prepare_report(session, Row(id=15), 2, "Только текст", "registry")
             self.assertIsNone(result["attachment"])

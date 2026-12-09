@@ -1,0 +1,5 @@
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CRON_TZ=Asia/Krasnoyarsk
+
+30 7 * * 1-5 ISUP_DEPLOY_USER cd /opt/isup-monitor && flock -n output/isup-cron.lock docker compose -f docker-compose.yaml -f docker-compose.production.yaml --profile schedule run --rm --no-deps -T scheduler python -m src.web.exports.scheduler --once >> output/isup-cron.log 2>&1

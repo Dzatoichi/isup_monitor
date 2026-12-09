@@ -11,8 +11,8 @@ from sqlalchemy import select, text
 
 from src.config import settings
 from .mail import corporate_email
-from .models import Employee
-from .service import normalized_name
+from .mcp_models import Employee
+from .mcp_service import normalized_name
 
 
 class DirectoryError(ValueError):

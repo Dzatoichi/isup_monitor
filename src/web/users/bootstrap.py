@@ -6,7 +6,7 @@ import asyncio
 from sqlalchemy import select, text
 
 from src.shared.database import db_helper
-from src.web.users.models import User
+from src.web.users.users_models import User
 
 
 async def bootstrap(user_id):

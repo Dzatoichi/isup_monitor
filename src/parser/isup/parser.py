@@ -464,7 +464,7 @@ def main():
             ingestion = None
             if args.save_db:
                 from src.shared.database import create_ingestion_sessions
-                from src.web.ingestions.service import IngestionService
+                from src.web.ingestions.ingestions_service import IngestionService
 
                 if args.oks:
                     coverage = "selected"

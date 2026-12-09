@@ -2,12 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from src.web.auth.dependencies import Reader
-from src.web.users.service import UserService
+from src.web.auth.auth_dependencies import Reader
+from src.web.users.users_service import UserService
 from src.web.dependencies import DatabaseSession
 
-from .schemas import ProjectParticipantsRead
-from .service import ParticipantService
+from .participants_schemas import ProjectParticipantsRead
+from .participants_service import ParticipantService
 
 
 router = APIRouter(prefix="/projects", tags=["Участники"])

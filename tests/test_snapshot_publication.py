@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 
 from src.parser.isup import parser
 from src.web.app import app
-from src.web.auth.dependencies import current_user
-from src.web.users.models import User
+from src.web.auth.auth_dependencies import current_user
+from src.web.users.users_models import User
 
 
 @unittest.skipUnless(os.environ.get("ISUP_TEST_POSTGRES") == "1", "Требуется одноразовый PostgreSQL из scripts/check.sh")

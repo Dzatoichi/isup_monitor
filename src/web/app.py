@@ -3,21 +3,21 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from src.web.assignments.router import router as assignments_router
-from src.web.regulations.router import router as regulations_router
-from src.web.analytics.router import router as analytics_router
-from src.web.auth.dependencies import require_admin, require_reader
-from src.web.auth.router import router as auth_router
-from src.web.ingestions.pages import router as ingestion_pages
-from src.web.participants.pages import router as participant_pages
-from src.web.projects.pages import router as project_pages
-from src.web.users.router import router as users_router
+from src.web.assignments.assignments_router import router as assignments_router
+from src.web.regulations.regulations_router import router as regulations_router
+from src.web.analytics.analytics_router import router as analytics_router
+from src.web.auth.auth_dependencies import require_admin, require_reader
+from src.web.auth.auth_router import router as auth_router
+from src.web.ingestions.ingestions_pages import router as ingestion_pages
+from src.web.participants.participants_pages import router as participant_pages
+from src.web.projects.projects_pages import router as project_pages
+from src.web.users.users_router import router as users_router
 from src.web.views import WEB_DIR
 
-from src.web.ingestions.router import router as ingestions_router
+from src.web.ingestions.ingestions_router import router as ingestions_router
 from src.web.participants.participants_router import router as participants_router
-from src.web.projects.router import router as projects_router
-from src.web.snapshots.router import router as snapshots_router
+from src.web.projects.projects_router import router as projects_router
+from src.web.snapshots.snapshots_router import router as snapshots_router
 from src.config import settings
 from src.web.mcp.server import mcp, mcp_app
 

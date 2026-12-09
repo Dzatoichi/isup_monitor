@@ -1,19 +1,20 @@
 import unittest
 import json
+import sys
 from datetime import date, datetime
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace as Row
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from openpyxl import load_workbook
 from src.web.projects.export import HEADERS, build_workbook
 from src.web.projects.export_facts import management_facts
-from src.web.exports.scheduler import next_run
-from src.web.exports.service import atomic_write
+from src.web.exports import scheduler
+from src.web.exports.exports_service import atomic_write
 from src.web.exports.disk import DiskService, DeliveryError
-from src.web.regulations.schemas import TrafficRules
+from src.web.regulations.regulations_schemas import TrafficRules
 from src.parser.isup.http_registry import read_registry_rows
 from src.parser.isup.auth import RegistryOpenError
 from src.parser.isup.report import REPORT_TIMEZONE
@@ -100,8 +101,28 @@ class ManagementFactsTests(unittest.TestCase):
 
     def test_schedule_uses_krasnoyarsk_weekday(self):
         now = datetime(2026, 11, 20, 21, 0, tzinfo=REPORT_TIMEZONE)
-        self.assertEqual(next_run(now, 4, 22, 0), now.replace(hour=22))
-        self.assertEqual((next_run(now.replace(hour=23), 4, 22, 0) - now.replace(hour=22)).days, 7)
+        self.assertEqual(scheduler.next_run(now, 4, 22, 0), now.replace(hour=22))
+        self.assertEqual((scheduler.next_run(now.replace(hour=23), 4, 22, 0) - now.replace(hour=22)).days, 7)
+
+    def test_schedule_once_runs_full_collection_with_configured_delivery(self):
+        for upload in (False, True):
+            with (
+                self.subTest(upload=upload),
+                patch.object(sys, "argv", ["scheduler", "--once"]),
+                patch.object(scheduler.settings, "ISUP_SCHEDULE_CONCURRENCY", 6),
+                patch.object(scheduler.settings, "ISUP_SCHEDULE_UPLOAD", upload),
+                patch.object(scheduler.os, "execv", side_effect=SystemExit) as execute,
+                self.assertRaises(SystemExit),
+            ):
+                scheduler.main()
+
+            command = [
+                sys.executable, "-m", "src.parser.isup.parser", "--http", "--save-db",
+                "--archive", "all", "--concurrency", "6", "--export-xlsx",
+            ]
+            if upload:
+                command.append("--upload-disk")
+            execute.assert_called_once_with(sys.executable, command)
 
 
 class ArchiveTests(unittest.IsolatedAsyncioTestCase):

@@ -12,10 +12,10 @@ from starlette.responses import JSONResponse
 from src.config import settings
 from src.shared.database import db_helper
 from src.web.megapolis.service import load_snapshot, read_fields, read_objects, refresh_snapshot
-from src.web.users.models import User
+from src.web.users.users_models import User
 
-from .models import AccessToken
-from .service import (employee_projects, find_employees, prepare_report, send_report, snapshot_changes,
+from .mcp_models import AccessToken
+from .mcp_service import (employee_projects, find_employees, prepare_report, send_report, snapshot_changes,
                       find_project_candidates)
 
 

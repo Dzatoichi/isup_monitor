@@ -11,7 +11,7 @@ from starlette.routing import Mount
 
 from src.config import settings
 from src.web.mcp.mail import corporate_email, submit_mail
-from src.web.mcp.service import (manager_matches, send_report, check_report_scope,
+from src.web.mcp.mcp_service import (manager_matches, send_report, check_report_scope,
                                 select_reports, snapshot_changes, prepare_report)
 
 
@@ -63,8 +63,8 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
         projects = [{"oks_number": 30660, "name": "Объект", "stage": "СМР", "status": "жёлтый",
                      "issues": [], "reason": None, "next_action": None}]
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock, return_value=(employee, snapshot, projects)), \
-             patch("src.web.mcp.service.snapshot_changes", new_callable=AsyncMock, return_value=None):
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock, return_value=(employee, snapshot, projects)), \
+             patch("src.web.mcp.mcp_service.snapshot_changes", new_callable=AsyncMock, return_value=None):
             first = await prepare_report(session, actor, 2, "Первый анализ", "registry", attach_excel=False)
             original = session.add.call_args.args[0]
             self.assertEqual(first["body"], "Первый анализ")
@@ -100,7 +100,7 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
         session.commit.assert_not_awaited()
 
     async def test_permissions_checked_before_smtp(self):
-        with patch("src.web.mcp.service.submit_mail") as smtp:
+        with patch("src.web.mcp.mcp_service.submit_mail") as smtp:
             with self.assertRaises(ValueError):
                 await send_report(AsyncMock(), Row(id=7, role="analyst"), True, "report")
             smtp.assert_not_called()
@@ -108,7 +108,7 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
     async def test_repeat_does_not_send(self):
         session = AsyncMock()
         session.scalar.return_value = self.delivery(status="submitted")
-        with patch("src.web.mcp.service.submit_mail") as smtp:
+        with patch("src.web.mcp.mcp_service.submit_mail") as smtp:
             result = await send_report(session, Row(id=7, role="admin"), True, "report")
             self.assertEqual(result["status"], "already_submitted")
             self.assertEqual(result["delivery_status"], "submitted")
@@ -130,9 +130,9 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
         employee = Row(email="rp@company.ru")
         actor = Row(id=7, role="admin")
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.check_mail_config"), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as projects, \
-             patch("src.web.mcp.service.submit_mail", side_effect=TimeoutError) as smtp:
+             patch("src.web.mcp.mcp_service.check_mail_config"), \
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as projects, \
+             patch("src.web.mcp.mcp_service.submit_mail", side_effect=TimeoutError) as smtp:
             projects.return_value = employee, Row(id=51), [{"oks_number": 30660}]
             result = await send_report(session, actor, True, "report")
             self.assertEqual(result["status"], "unknown")
@@ -147,8 +147,8 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
             session = AsyncMock()
             session.scalar.return_value = self.delivery()
             with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-                 patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as projects, \
-                 patch("src.web.mcp.service.submit_mail") as smtp:
+                 patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as projects, \
+                 patch("src.web.mcp.mcp_service.submit_mail") as smtp:
                 projects.return_value = Row(email="rp@company.ru"), Row(id=51), [{"oks_number": n} for n in numbers]
                 with self.assertRaises(ValueError):
                     await send_report(session, Row(id=7, role=role, email="other@company.ru"), True, "report")
@@ -159,9 +159,9 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
         session.scalar.return_value = self.delivery(report_scope="registry")
         actor = Row(id=7, role="admin")
         with patch.object(settings, "MAIL_ALLOWED_DOMAINS", ["company.ru"]), \
-             patch("src.web.mcp.service.check_mail_config"), \
-             patch("src.web.mcp.service.employee_projects", new_callable=AsyncMock) as projects, \
-             patch("src.web.mcp.service.submit_mail") as smtp:
+             patch("src.web.mcp.mcp_service.check_mail_config"), \
+             patch("src.web.mcp.mcp_service.employee_projects", new_callable=AsyncMock) as projects, \
+             patch("src.web.mcp.mcp_service.submit_mail") as smtp:
             projects.return_value = Row(email="rp@company.ru"), Row(id=51), [{"oks_number": 30660}]
             result = await send_report(session, actor, True, "report")
             projects.assert_awaited_once_with(session, actor, 1, "registry")
@@ -172,8 +172,8 @@ class SendTests(unittest.IsolatedAsyncioTestCase):
     async def test_comparison_tracks_changes_and_does_not_guess_removed_cause(self):
         session = AsyncMock()
         session.scalar.return_value = Row(id=52, exported_on=date(2026, 11, 27))
-        with patch("src.web.mcp.service.UserService.project_scope", new_callable=AsyncMock, return_value=None), \
-             patch("src.web.mcp.service.AnalyticsDAO.get_reports", new_callable=AsyncMock) as reports:
+        with patch("src.web.mcp.mcp_service.UserService.project_scope", new_callable=AsyncMock, return_value=None), \
+             patch("src.web.mcp.mcp_service.AnalyticsDAO.get_reports", new_callable=AsyncMock) as reports:
             reports.side_effect = [[(53, 1, {"Объект": "Школа", "Стадия": "СМР"}), (53, 3, {"Объект": "Новый"})],
                                    [(52, 1, {"Объект": "Школа", "Стадия": "ПИР"}), (52, 2, {"Объект": "Старый"})]]
             result = await snapshot_changes(session, Row(role="admin"), Row(name="Лаевский", assignment_names=[]),

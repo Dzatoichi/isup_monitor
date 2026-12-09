@@ -3,10 +3,10 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.web.organizations.models import ProjectOrganizationSnapshot
-from src.web.projects.projects_model import Project, ProjectSnapshot
+from src.web.organizations.organizations_models import ProjectOrganizationSnapshot
+from src.web.projects.projects_models import Project, ProjectSnapshot
 
-from .models import ProjectParticipantSnapshot
+from .participants_models import ProjectParticipantSnapshot
 
 
 class ParticipantDAO:

@@ -18,6 +18,7 @@ from src.web.participants import participants_models as participant_models
 from src.web.projects import projects_models
 from src.web.projects import followups as followup_models
 from src.web.mcp import mcp_models as mcp_models
+from src.web.megapolis import models as megapolis_models
 
 # Показываем начало транзакции и номера применяемых миграций в консоли.
 if context.config.config_file_name:

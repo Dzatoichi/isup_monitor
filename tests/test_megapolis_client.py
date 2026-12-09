@@ -16,6 +16,7 @@ class MegapolisClientTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "GET")
             self.assertEqual(request.url.path, "/ext/v1/objects")
             self.assertEqual(request.url.params["limit"], "1")
+            self.assertEqual(request.url.params["offset"], "10")
             self.assertEqual(request.headers["X-API-Key"], "test-token")
             return httpx.Response(200, json=payload)
 
@@ -24,8 +25,8 @@ class MegapolisClientTests(unittest.IsolatedAsyncioTestCase):
             constructor.side_effect = lambda **kwargs: async_client(
                 transport=httpx.MockTransport(handle), **kwargs
             )
-            client = ClientMP("https://megapolis.example", "test-token", verify=tls)
+            client = ClientMP("https://megapolis.example", "test-token", verify=tls, api_prefix="/ext/v1")
 
         self.addAsyncCleanup(client.aclose)
         self.assertIs(constructor.call_args.kwargs["verify"], tls)
-        self.assertEqual(await client.get_objects(limit=1), payload)
+        self.assertEqual(await client.get_objects(limit=1, offset=10), payload)

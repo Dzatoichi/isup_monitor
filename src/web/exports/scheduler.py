@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from threading import Event
 
 from src.config import settings
-from src.parser.report import REPORT_TIMEZONE
+from src.parser.isup.report import REPORT_TIMEZONE
 
 
 def next_run(now, weekday, hour, minute):
@@ -37,7 +37,7 @@ def main():
             stopped.wait(min(30, max(0, (day - datetime.now(REPORT_TIMEZONE)).total_seconds())))
         if stopped.is_set():
             break
-        command = [sys.executable, "-m", "src.parser.parser", "--http", "--save-db", "--archive", "all",
+        command = [sys.executable, "-m", "src.parser.isup.parser", "--http", "--save-db", "--archive", "all",
                    "--concurrency", str(settings.ISUP_SCHEDULE_CONCURRENCY), "--export-xlsx"]
         if settings.ISUP_SCHEDULE_UPLOAD:
             command.append("--upload-disk")

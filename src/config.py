@@ -37,7 +37,9 @@ class Settings(BaseSettings):
     YANDEX_DIRECTORY_ORG_ID: str = ""
     YANDEX_DIRECTORY_TOKEN: SecretStr | None = None
     MP_TOKEN: SecretStr | None = None
-    MP_BASE_URL: str
+    MP_BASE_URL: str = ""
+    MP_API_PREFIX: str = "/ext/v2"
+    MP_CA_FILE: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env", 

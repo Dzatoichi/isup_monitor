@@ -208,8 +208,12 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.status_code, 200, response.text)
                 response = await client.post(url, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
                 tools = response.json()["result"]["tools"]
-                self.assertEqual(len(tools), 5)
-                self.assertNotIn("ctx", tools[0]["inputSchema"]["properties"])
+                self.assertEqual({tool["name"] for tool in tools}, {
+                    "find_employee", "find_projects", "get_employee_problems", "prepare_employee_report",
+                    "send_employee_report", "refresh_megapolis_snapshot", "get_megapolis_objects", "get_megapolis_fields",
+                })
+                for tool in tools:
+                    self.assertNotIn("ctx", tool["inputSchema"]["properties"])
                 response = await client.post(url, json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                     "params": {"name": "find_employee", "arguments": {"query": "Иванов"}}})
                 result = response.json()["result"]

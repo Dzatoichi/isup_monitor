@@ -1,6 +1,6 @@
 """Показатели контроля по объекту без подмены неизвестных данных отрицательным ответом."""
 
-from src.parser.general_journal import registration_state
+from src.parser.isup.general_journal import registration_state
 
 
 ROLE_LABELS = {

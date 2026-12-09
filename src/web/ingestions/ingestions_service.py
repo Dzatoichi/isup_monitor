@@ -13,8 +13,8 @@ from src.web.regulations.regulations_schemas import TrafficRules
 from src.web.snapshots.snapshots_models import Snapshot
 from src.web.events.events_dao import EventDAO
 
-from src.parser.validation import validate_record
-from src.parser.report import REPORT_TIMEZONE, make_object_report
+from src.parser.isup.validation import validate_record
+from src.parser.isup.report import REPORT_TIMEZONE, make_object_report
 from src.web.projects.projects_dao import ProjectDAO
 from src.web.snapshots.snapshots_dao import SnapshotDAO
 from src.web.snapshots.related_dao import RelatedSnapshotDAO

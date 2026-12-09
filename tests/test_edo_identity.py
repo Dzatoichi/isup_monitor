@@ -5,8 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from src.parser.auth import RegistryOpenError
-from src.parser.edo_identity import EdoProjectResolver
+from src.parser.isup.auth import RegistryOpenError
+from src.parser.isup.edo_identity import EdoProjectResolver
 
 
 class EdoIdentityTests(unittest.IsolatedAsyncioTestCase):

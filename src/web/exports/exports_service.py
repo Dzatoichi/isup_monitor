@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from src.parser.report import REPORT_TIMEZONE
+from src.parser.isup.report import REPORT_TIMEZONE
 from src.shared.database import db_helper
 from src.web.projects.export import build_workbook, load_export_rows
 from src.web.snapshots.snapshots_service import SnapshotService

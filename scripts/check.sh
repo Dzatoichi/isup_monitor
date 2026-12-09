@@ -74,4 +74,5 @@ if [ "${1:-}" = --postgres ]; then
     run_python -m alembic -c "$root/alembic.ini" current --check-heads
     isup_test_postgres=1
     run_python -m unittest discover -s "$root/tests" -p test_snapshot_publication.py -v
+    run_python -m unittest discover -s "$root/tests" -p test_megapolis_snapshots.py -v
 fi

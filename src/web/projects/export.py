@@ -11,7 +11,7 @@ from sqlalchemy import select, tuple_
 
 from src.web.assignments.expressions import current_project_report
 from src.web.assignments.assignments_models import Assignment
-from src.parser.report import REPORT_FIELDS, parse_date
+from src.parser.isup.report import REPORT_FIELDS, parse_date
 from src.web.pir.pir_models import PirDocumentSnapshot
 from src.web.documents.documents_models import DocumentOperationSnapshot
 from src.web.organizations.organizations_models import ProjectOrganizationSnapshot
@@ -28,7 +28,7 @@ from src.web.regulations.regulations_models import Regulation
 from src.web.projects.followups import ProjectFollowUp
 from src.web.users.users_models import User
 from src.web.events.event_formatting import event_value
-from src.parser.report import REPORT_TIMEZONE
+from src.parser.isup.report import REPORT_TIMEZONE
 
 
 HEADERS = {

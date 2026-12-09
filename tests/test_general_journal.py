@@ -2,9 +2,9 @@ import unittest
 from unittest.mock import AsyncMock, patch
 from types import SimpleNamespace
 
-from src.parser.auth import RegistryOpenError
-from src.parser.http_registry import read_http_general_journal, read_project
-from src.parser.general_journal import parse_registration
+from src.parser.isup.auth import RegistryOpenError
+from src.parser.isup.http_registry import read_http_general_journal, read_project
+from src.parser.isup.general_journal import parse_registration
 from src.web.analytics.monitoring import project_monitoring
 from src.web.projects.export_facts import management_facts
 
@@ -23,13 +23,13 @@ class GeneralJournalTests(unittest.IsolatedAsyncioTestCase):
         registration = {"signed": True, "number": "1", "registration_date": "2026-01-15"}
         documents = [{"document_on": None}]
         with (
-            patch("src.parser.http_registry.read_http_finance", return_value={}),
-            patch("src.parser.http_registry.read_http_schedule", return_value={}),
-            patch("src.parser.http_registry.read_http_edo", side_effect=RegistryOpenError("Состав недоступен")),
-            patch("src.parser.http_registry.read_http_general_journal", return_value=registration),
-            patch("src.parser.http_registry.read_pir_documents", return_value=[]),
-            patch("src.parser.http_registry.read_http_itd_acts", return_value=[]),
-            patch("src.parser.http_registry.read_http_documents", return_value=documents),
+            patch("src.parser.isup.http_registry.read_http_finance", return_value={}),
+            patch("src.parser.isup.http_registry.read_http_schedule", return_value={}),
+            patch("src.parser.isup.http_registry.read_http_edo", side_effect=RegistryOpenError("Состав недоступен")),
+            patch("src.parser.isup.http_registry.read_http_general_journal", return_value=registration),
+            patch("src.parser.isup.http_registry.read_pir_documents", return_value=[]),
+            patch("src.parser.isup.http_registry.read_http_itd_acts", return_value=[]),
+            patch("src.parser.isup.http_registry.read_http_documents", return_value=documents),
         ):
             project = await read_project(
                 AsyncMock(return_value=card),

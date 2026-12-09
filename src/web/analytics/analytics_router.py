@@ -14,7 +14,7 @@ from src.web.users.users_service import UserService
 from src.web.views import templates
 from src.web.projects.followups import ProjectFollowUp
 from src.web.auth.auth_router import read_protected_form
-from src.parser.report import REPORT_TIMEZONE
+from src.parser.isup.report import REPORT_TIMEZONE
 
 from .analytics_service import AnalyticsService
 from .monitoring import paginate_monitoring

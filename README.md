@@ -35,9 +35,46 @@ docker compose exec api python -m src.web.users.bootstrap 1
 docker compose run --build --rm app --http --save-db --limit 1
 ```
 
-После успешного сбора объект появится в реестре у пользователей с доступом к нему. Ограниченный сбор создаёт снимок со статусом `partial`, который сайт может показывать как последний. Используйте эту команду на тестовой базе. Для полного сбора рабочих объектов уберите `--limit 1`. Чтобы включить архив, добавьте `--archive all`.
+После успешного сбора объект появится в реестре у пользователей с доступом к нему. Ограниченный сбор создаёт снимок со статусом `partial`, который доступен по номеру снимка. Опубликованный реестр сохраняет предыдущий полный обход. Используйте эту команду на тестовой базе. Для полного сбора рабочих объектов уберите `--limit 1`. Чтобы включить архив, добавьте `--archive all`.
 
 Чтобы скачать данные, откройте нужный снимок и нажмите **«Скачать Excel»**. Для формирования файла из консоли, настройки расписания или отправки на Яндекс Диск используйте [руководство по эксплуатации](docs/OPERATIONS.md).
+
+## Один запрос к «МЕГАПОЛИС» с хоста
+
+Запустите из корня проекта после `uv sync --locked`. Нужны сетевой доступ к
+API, выданный сертификат и токен. Укажите путь к сертификату в аргументе
+команды. Python запросит токен без отображения ввода и выведет JSON первой
+страницы с лимитом в одну карточку.
+
+```sh
+.venv/bin/python - 'https://192.168.178.84:44443' '/путь/к/api-edge.crt' <<'PY'
+import asyncio
+import json
+import ssl
+import sys
+from getpass import getpass
+
+from src.parser.megapolis.megapolis_client import ClientMP
+
+
+async def main():
+    base_url, certificate = sys.argv[1:]
+    tls = ssl.create_default_context(cafile=certificate)
+    client = ClientMP(base_url, getpass("Токен МЕГАПОЛИС: ").strip(), verify=tls, api_prefix="/ext/v1")
+    try:
+        result = await client.get_objects(limit=1)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    finally:
+        await client.aclose()
+
+
+asyncio.run(main())
+PY
+```
+
+Чтобы Алиса могла читать и обновлять сохранённые снимки по MCP, настройте
+[интеграцию МЕГАПОЛИС](docs/ALICE_MCP.md#снимки-мегаполис). Тот же сбор можно
+запустить из окружения сервера командой `uv run --locked python -m src.web.megapolis.cli`.
 
 ## Как читать отчёт
 

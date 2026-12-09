@@ -9,6 +9,7 @@ wheels/
 # Virtual environments
 .venv/
 .env
+docker-compose.override.yaml
 
 
 .DS_Store

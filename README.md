@@ -86,7 +86,7 @@ from src.parser.megapolis.megapolis_client import ClientMP
 async def main():
     base_url, certificate = sys.argv[1:]
     tls = ssl.create_default_context(cafile=certificate)
-    client = ClientMP(base_url, getpass("Токен МЕГАПОЛИС: ").strip(), verify=tls)
+    client = ClientMP(base_url, getpass("Токен МЕГАПОЛИС: ").strip(), verify=tls, api_prefix="/ext/v1")
     try:
         result = await client.get_objects(limit=1)
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -97,6 +97,10 @@ async def main():
 asyncio.run(main())
 PY
 ```
+
+Чтобы Алиса могла читать и обновлять сохранённые снимки по MCP, настройте
+[интеграцию МЕГАПОЛИС](docs/ALICE_MCP.md#снимки-мегаполис). Тот же сбор можно
+запустить из окружения сервера командой `uv run --locked python -m src.web.megapolis.cli`.
 
 ### Закрепления РП по приказу
 

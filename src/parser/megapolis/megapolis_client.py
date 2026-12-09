@@ -11,7 +11,9 @@ class ClientMP:
         timeout: float = 10.0,
         *,
         verify: SSLContext | bool = True,
+        api_prefix: str = "/ext/v2",
     ):
+        self.api_prefix = api_prefix.rstrip("/")
         self.client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
             timeout=timeout,
@@ -22,13 +24,13 @@ class ClientMP:
             },
         )
 
-    async def get_objects(self, limit: int = 50) -> dict:
-        response = await self.client.get("/ext/v2/objects", params={"limit": limit})
+    async def get_objects(self, limit: int = 50, offset: int = 0) -> dict:
+        response = await self.client.get(f"{self.api_prefix}/objects", params={"limit": limit, "offset": offset})
         response.raise_for_status()
         return response.json()
 
     async def get_fields(self) -> dict:
-        response = await self.client.get("/ext/v2/fields")
+        response = await self.client.get(f"{self.api_prefix}/fields")
         response.raise_for_status()
         return response.json()
 

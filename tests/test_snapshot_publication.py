@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from src.parser import parser
+from src.parser.isup import parser
 from src.web.app import app
 from src.web.auth.dependencies import current_user
 from src.web.users.models import User

@@ -2,7 +2,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, RootModel
 
-from src.parser.report import REPORT_FIELDS
+from src.parser.isup.report import REPORT_FIELDS
 from src.web.snapshots.schemas import SnapshotRead
 
 

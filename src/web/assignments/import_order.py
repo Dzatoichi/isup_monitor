@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from sqlalchemy import select, text
 
-from src.parser.report import REPORT_TIMEZONE
+from src.parser.isup.report import REPORT_TIMEZONE
 from src.shared.database import create_ingestion_sessions
 from src.web.projects.projects_model import Project, ProjectSnapshot
 from src.web.snapshots.models import Snapshot

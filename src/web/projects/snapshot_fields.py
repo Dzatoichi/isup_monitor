@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Any
 
-from src.parser.report import parse_date
+from src.parser.isup.report import parse_date
 
 
 REPORT_COLUMNS = {

@@ -1,4 +1,6 @@
-"""Еженедельный сбор и Excel. Запускается только отдельным профилем Compose."""
+"""Плановый и разовый сбор ИСУП с экспортом Excel."""
+import argparse
+import os
 import signal
 import subprocess
 import sys
@@ -18,7 +20,20 @@ def next_run(now, weekday, hour, minute):
     return candidate
 
 
+def collection_command():
+    command = [sys.executable, "-m", "src.parser.isup.parser", "--http", "--save-db", "--archive", "all",
+               "--concurrency", str(settings.ISUP_SCHEDULE_CONCURRENCY), "--export-xlsx"]
+    if settings.ISUP_SCHEDULE_UPLOAD:
+        command.append("--upload-disk")
+    return command
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--once", action="store_true", help="выполнить один сбор сразу")
+    if parser.parse_args().once:
+        os.execv(sys.executable, collection_command())
+
     stopped = Event()
     process = None
 
@@ -37,11 +52,7 @@ def main():
             stopped.wait(min(30, max(0, (day - datetime.now(REPORT_TIMEZONE)).total_seconds())))
         if stopped.is_set():
             break
-        command = [sys.executable, "-m", "src.parser.isup.parser", "--http", "--save-db", "--archive", "all",
-                   "--concurrency", str(settings.ISUP_SCHEDULE_CONCURRENCY), "--export-xlsx"]
-        if settings.ISUP_SCHEDULE_UPLOAD:
-            command.append("--upload-disk")
-        process = subprocess.Popen(command)
+        process = subprocess.Popen(collection_command())
         code = process.wait()
         process = None
         print(f"Плановый запуск завершён, код {code}. При ошибке повторите запуск/доставку вручную.", flush=True)
